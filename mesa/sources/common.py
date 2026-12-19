@@ -33,7 +33,7 @@ DEFAULT_COOLDOWN_HOURS = 12      # only used when rules.pacing.block_cooldown_ho
 
 MISSING_PAGE_FAILS = 2   # a role page is skipped only after it failed in this many runs in a row ...
 MISSING_PAGE_DAYS = 7    # ... and is tried again after this many days
-MISSING_PER_RUN = 3      # at most this many role pages can become 'skipped' in one run
+MISSING_PER_RUN = 2      # at most this many role pages can become 'skipped' in one run
 
 
 class Blocked(Exception):
