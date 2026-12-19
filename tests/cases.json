@@ -120,7 +120,10 @@
     {"company": "Praxis Global Alliance", "industry": "Business Consulting and Services", "jd": "", "signals": 0, "status": "pass", "_why": "management consulting is not hiring; 'Consulting' is only in the industry, not the name"},
     {"company": "Bain Consulting Group", "industry": null, "jd": "", "signals": 1, "website_sells_hiring": false, "status": "pass", "_why": "one signal + website sells something other than hiring = keep"},
     {"company": "Talentedge Search", "industry": null, "jd": "", "signals_min": 1, "website_sells_hiring": true, "status": "fail"},
-    {"company": "Searchlight Health", "industry": "Hospitals and Health Care", "jd": "", "signals": 0, "status": "pass", "_why": "name terms match whole words only"}
+    {"company": "Searchlight Health", "industry": "Hospitals and Health Care", "jd": "Searchlight Health is hiring.", "signals": 1, "website_sells_hiring": false, "status": "pass", "_why": "a word starting with a name term is one signal; the website clears it"},
+    {"company": "TalentXO", "industry": "Staffing and Recruiting", "jd": "", "signals": 2, "status": "fail", "_why": "name terms match at the start of a word (spec: name contains)"},
+    {"company": "ManpowerGroup India", "industry": null, "jd": "Our client is a leading bank.", "signals": 2, "status": "fail"},
+    {"company": "Unsearchable Labs", "industry": "Software Development", "jd": "Unsearchable Labs builds developer tools.", "signals": 0, "status": "pass", "_why": "a term buried inside a word does not count"}
   ],
 
   "company": [

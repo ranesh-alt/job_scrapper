@@ -21,8 +21,16 @@
     "min_lpa": 20,
     "rule": "top_of_range",
     "not_listed": "pass",
+    "basis": "total",
+    "max_plausible_lpa": 300,
+    "_basis_note": "CTC means total annual compensation (fixed + variable) when the post gives both. A figure above max_plausible_lpa is a data error on the board and is treated as unreadable.",
     "usd_inr": 85,
     "_note": "Fail only when the listed figure, or the top of the listed range, is below 20 LPA. Not listed passes and the CTC column says 'Not listed'."
+  },
+
+  "verdict": {
+    "unknown_needs_review": ["company"],
+    "_note": "A check that could not be done normally leaves a job qualified with a note. For the checks listed here it sends the job to the review queue instead: an unverified company must never reach a batch unseen (a bank or an MNC whose size could not be read would otherwise slip in)."
   },
 
   "experience": {
@@ -84,14 +92,14 @@
 
   "exclude_title_terms": ["Finance", "Financial Analyst", "Finance Analyst", "Accounts", "FP&A", "Designer", "UI", "UX", "Engineer", "Developer", "SDE", "Data Scientist",
                           "Technical Product Manager", "Technical Program Manager", "TPM", "Technical", "Recruiter", "Talent Acquisition", "HR", "Customer Support",
-                          "Customer Service", "Telecaller", "Inside Sales Executive", "Field Sales Executive", "Inside Sales", "Field Sales", "Intern", "Internship", "Trainee"],
+                          "Customer Service", "Telecaller", "Inside Sales Executive", "Field Sales Executive", "Inside Sales", "Field Sales", "Intern", "Internship", "Trainee", "Engineering", "Tech", "People Operations", "Human Resources", "Tele Caller", "Telecalling", "Tele Sales", "Telesales", "Executive Assistant", "Personal Assistant"],
   "exclude_title_exceptions": {
     "Accounts": ["Key Accounts", "Strategic Accounts", "Enterprise Accounts", "National Accounts", "Named Accounts"],
     "_note": "'Accounts' means finance/accounting. 'Key Accounts Manager' is the row-10 role, so it is not excluded. 'Technical', 'Inside Sales' and 'Field Sales' come from the spec's boolean NOT lists."
   },
 
   "seniority": {
-    "above_range_terms": ["Director", "VP", "Vice President", "AVP", "SVP", "EVP", "President", "CXO", "CEO", "COO", "CMO", "CFO", "CTO", "CPO", "CRO", "Chief", "Managing Director"],
+    "above_range_terms": ["Director", "VP", "Vice President", "AVP", "SVP", "EVP", "President", "CXO", "CEO", "COO", "CMO", "CFO", "CTO", "CPO", "CRO", "Chief", "Managing Director", "General Manager", "GM", "DGM", "AGM", "Co-founder", "Cofounder", "Country Head", "Business Head"],
     "above_range_exceptions": ["Chief of Staff", "Office of the CEO", "CEO's Office", "CEO Office", "to the CEO", "to CEO"],
     "head_of_allowed_role_ids": ["growth_marketing"],
     "review_terms": ["Principal", "Staff Product Manager"],
@@ -137,7 +145,7 @@
                       "Larsen & Toubro", "L&T", "Vedanta", "JSW", "Hindustan Unilever", "HUL", "Nestle", "Procter & Gamble", "P&G", "Siemens", "Bosch", "Philips", "Samsung", "LG", "Sony",
                       "Accenture", "Capgemini", "Deloitte", "EY", "Ernst & Young", "KPMG", "PwC", "McKinsey", "BCG", "Bain", "Infosys", "TCS", "Wipro", "HCL", "Tech Mahindra", "Cognizant",
                       "LTIMindtree", "Mphasis", "Genpact", "Teleperformance", "Concentrix", "IndiGo", "Air India", "Vistara", "SpiceJet", "Airtel", "Vodafone", "Vi", "Emerson", "Honeywell",
-                      "Vodafone Idea", "Siemens Healthineers", "Kotak Neo", "Adani Ports", "PwC Acceleration Center", "Mahindra Holidays", "Tata Marcopolo", "Brembo", "TÜV SÜD", "IFF", "Landis+Gyr", "Linde", "Wells Fargo", "Syneos Health", "Applied Materials", "Flutter Entertainment", "JioHotstar", "Hotstar", "Hero", "Maruti", "Apollo Hospitals", "Fortis", "Max Healthcare"],
+                      "Bank of America", "Unilever", "ONGC", "LIC", "Life Insurance Corporation", "State Bank of India", "IndusInd Bank", "BT Group", "British Telecom", "Citibank", "Citigroup", "JPMorgan Chase", "HCLTech", "Reliance Jio", "Reliance Industries", "Bharti Airtel", "NTT", "Capgemini Engineering", "American Express", "Amex", "Morgan Stanley", "UBS", "Nomura", "Shell", "BP", "Chevron", "Pfizer", "Novartis", "Sanofi", "AstraZeneca", "GSK", "Abbott", "Johnson & Johnson", "PepsiCo", "Coca-Cola", "Mondelez", "Marico", "Dabur", "Asian Paints", "Titan", "Bharat Petroleum", "Indian Oil", "NTPC", "Coal India", "GAIL", "BHEL", "Bajaj Finserv", "Aditya Birla Capital", "IDFC First Bank", "Federal Bank", "RBL Bank", "Bandhan Bank", "AU Small Finance Bank", "Punjab National Bank", "Bank of Baroda", "Canara Bank", "Union Bank", "Vodafone Idea", "Siemens Healthineers", "Kotak Neo", "Adani Ports", "PwC Acceleration Center", "Mahindra Holidays", "Tata Marcopolo", "Brembo", "TÜV SÜD", "IFF", "Landis+Gyr", "Linde", "Wells Fargo", "Syneos Health", "Applied Materials", "Flutter Entertainment", "JioHotstar", "Hotstar", "Hero", "Maruti", "Apollo Hospitals", "Fortis", "Max Healthcare"],
     "legacy_industries": ["Banking", "Airlines and Aviation", "IT Services and IT Consulting", "Outsourcing and Offshoring Consulting", "Government Administration", "Insurance", "Oil and Gas", "Telecommunications"],
     "drop_company_types": ["Public Company", "Government Agency", "Nonprofit", "Educational", "Self-Employed"],
     "_note": "Keep: startups and new-age founder-led companies up to 1,000 people, plus the scaled_startups list at any size. Drop: MNCs, legacy corporates, PSUs. A company on Mesa's own list (Desktop/Company Names.xlsx) is tagged 'On Mesa list' and counts as a startup signal, but it never overrides legacy_or_mnc (that list contains Amazon, EY and Capgemini). Headcount or type that could not be verified is 'unknown', never a silent pass."
@@ -145,9 +153,11 @@
 
   "agency": {
     "drop_at_signals": 2,
+    "name_match": "word_start",
+    "_name_match_note": "The spec says the name 'contains' these terms. A term counts when a word in the name starts with it (TalentXO, Searchnet, ManpowerGroup, Recruitmenturway), not when it is buried inside another word.",
     "name_terms": ["Consultants", "Consultant", "Consulting", "Consultancy", "Staffing", "Placement", "Placements", "Manpower", "Recruitment", "Recruiters", "HR Solutions", "HR Services", "Talent", "Search", "Headhunters", "Executive Search"],
     "industries": ["Staffing and Recruiting", "Human Resources Services", "Human Resources"],
-    "jd_phrases": ["our client", "for a leading", "hiring for one of", "confidential", "on behalf of our client", "client of ours", "one of our clients"],
+    "jd_phrases": ["our client", "for a leading", "hiring for one of", "confidential", "on behalf of our client", "client of ours", "one of our clients", "for one of the", "weekday's clients", "client is a", "client company"],
     "website_terms": ["recruitment", "staffing", "executive search", "talent acquisition services", "placement services", "hire talent", "hiring solutions", "rpo", "manpower"],
     "many_roles": {"min_open_roles": 15, "min_unrelated_cities_or_industries": 4},
     "_note": "Five signals: (1) name term, (2) LinkedIn industry, (3) JD phrase or company not named, (4) many open roles across unrelated industries or cities, (5) website sells hiring services. Two or more = drop. Exactly one = open the company website: if it sells something other than hiring, keep; if it cannot be checked, send to the review queue."
