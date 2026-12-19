@@ -1,0 +1,14 @@
+{
+ "_note": "SYNTHETIC. Hand-made on 19 Dec 2026 from the field names v1's naukri.py read from /jobapi/v3/search. Naukri answered 'Access Denied' to every live request in this build, so no real body could be saved. Replace with a real response once Naukri is reachable.",
+ "noOfJobs": 2,
+ "jobDetails": [
+  {"jobId": "191226000001", "title": "Chief of Staff", "companyName": "Example Fintech", "jdURL": "/job-listings-chief-of-staff-example-fintech-bengaluru-4-to-8-years-191226000001",
+   "createdDate": 1797480000000, "footerPlaceholderLabel": "2 Days Ago", "logoPathV3": "https://img.naukimg.com/logo_images/groups/v1/0.gif",
+   "placeholders": [{"type": "experience", "label": "4-8 Yrs"}, {"type": "salary", "label": "25-35 Lacs PA"}, {"type": "location", "label": "Bengaluru, Mumbai"}],
+   "jobDescription": "<p>Work with the founders on strategy and operations...</p>", "ambitionBoxData": {"ReviewsCount": 42, "AggregateRating": "4.1"}},
+  {"jobId": "191226000002", "title": "Product Manager", "companyName": "Example Commerce", "jdURL": "/job-listings-product-manager-example-commerce-pune-3-to-6-years-191226000002",
+   "createdDate": 1797566400000, "footerPlaceholderLabel": "1 Day Ago",
+   "placeholders": [{"type": "experience", "label": "3-6 Yrs"}, {"type": "salary", "label": "Not disclosed"}, {"type": "location", "label": "Pune"}],
+   "jobDescription": "Own the roadmap for..."}
+ ]
+}

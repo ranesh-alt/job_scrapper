@@ -1,0 +1,184 @@
+{
+ "objects": [
+  {
+   "resource_uri": "/api/v1/candidate_opportunities/job_search/554284",
+   "employer": {
+    "resource_uri": "/api/v1/candidate_opportunity_employer/52698",
+    "profile_image_src": "https://media.instahyre.com/images/profile/base/employer/52698/3bdf8e752f/firstclub_private_limited_logo.webp",
+    "id": 52698,
+    "company_name": "FirstClub",
+    "company_tagline": "Building the next big thing in retail",
+    "company_founded": 2024,
+    "employee_count": 10,
+    "instahyre_note": "FirstClub is building a retail platform that combines quick commerce with offline stores, offering curated groceries, fresh produce and health products.",
+    "instahyre_note_short": "FirstClub is building a retail platform combining quick commerce with offline stores.",
+    "show_diversity_employer_icon": false,
+    "show_featured_employer_icon": false
+   },
+   "interview_status": null,
+   "reviewed_at": null,
+   "public_url": "https://www.instahyre.com/job-554284-product-manager-at-firstclub-bangalore/",
+   "is_strong_match": null,
+   "score": null,
+   "candidate_title": "Product Manager",
+   "id": 554284,
+   "title": "Product Manager",
+   "locations": "Bangalore",
+   "keywords": [
+    "Product Management",
+    "Chatbots",
+    "customer support"
+   ],
+   "accept_outstation": true,
+   "gender": 0,
+   "is_sourced": false
+  },
+  {
+   "resource_uri": "/api/v1/candidate_opportunities/job_search/449322",
+   "employer": {
+    "resource_uri": "/api/v1/candidate_opportunity_employer/4556",
+    "profile_image_src": "https://media.instahyre.com/images/profile/base/employer/4556/a02efb3e1a/Logo.webp",
+    "id": 4556,
+    "company_name": "Kaleidofin",
+    "company_tagline": "Realising Unlimited Possibilities of Life",
+    "company_founded": 2017,
+    "employee_count": 50,
+    "instahyre_note": "Kaleidofin provides credit assessment and risk management tools to help financial providers better serve women, farmers and small-scale entrepreneurs.",
+    "instahyre_note_short": "Kaleidofin provides credit assessment and risk management tools for financial providers.",
+    "show_diversity_employer_icon": false,
+    "show_featured_employer_icon": false
+   },
+   "interview_status": null,
+   "reviewed_at": null,
+   "public_url": "https://www.instahyre.com/job-449322-product-manager-at-kaleidofin-bangalore-chennai/",
+   "is_strong_match": null,
+   "score": null,
+   "candidate_title": "Product Manager",
+   "id": 449322,
+   "title": "Product Manager",
+   "locations": "Bangalore,Chennai",
+   "keywords": [
+    "AI",
+    "Data",
+    "ML",
+    "Machine Learning",
+    "Product"
+   ],
+   "accept_outstation": false,
+   "gender": 0,
+   "is_sourced": false
+  },
+  {
+   "resource_uri": "/api/v1/candidate_opportunities/job_search/504094",
+   "employer": {
+    "resource_uri": "/api/v1/candidate_opportunity_employer/55760",
+    "profile_image_src": "https://media.instahyre.com/images/profile/base/employer/55760/af43e1e614/evident_scientific_logo.webp",
+    "id": 55760,
+    "company_name": "Evident Microscopy",
+    "company_tagline": "Enabling to move confidently from observation to insight",
+    "company_founded": 1989,
+    "employee_count": 1000,
+    "instahyre_note": "Evident Microscopy develops optical and digital imaging tools for life science research, clinical diagnostics, industrial inspection, and quality control.",
+    "instahyre_note_short": "Evident Microscopy develops imaging tools for life science research and industrial inspection.",
+    "show_diversity_employer_icon": false,
+    "show_featured_employer_icon": false
+   },
+   "interview_status": null,
+   "reviewed_at": null,
+   "public_url": "https://www.instahyre.com/job-504094-product-manager-at-evident-microscopy-bangalore/",
+   "is_strong_match": null,
+   "score": null,
+   "candidate_title": "Product Manager",
+   "id": 504094,
+   "title": "Product Manager",
+   "locations": "Bangalore",
+   "keywords": [
+    "Product Management"
+   ],
+   "accept_outstation": true,
+   "gender": 0,
+   "is_sourced": false
+  },
+  {
+   "resource_uri": "/api/v1/candidate_opportunities/job_search/504139",
+   "employer": {
+    "resource_uri": "/api/v1/candidate_opportunity_employer/46939",
+    "profile_image_src": "https://media.instahyre.com/images/profile/base/employer/46939/2576ee2979/oolka_logo.webp",
+    "id": 46939,
+    "company_name": "Oolka",
+    "company_tagline": "Democratizing financial inclusion for all Indians",
+    "company_founded": 2023,
+    "employee_count": 10,
+    "instahyre_note": "Oolka partners with banks and financial institutions to offer co-branded products and helps consumers understand and manage their credit profiles.",
+    "instahyre_note_short": "Oolka helps consumers understand and manage credit through financial product partnerships.",
+    "show_diversity_employer_icon": false,
+    "show_featured_employer_icon": false
+   },
+   "interview_status": null,
+   "reviewed_at": null,
+   "public_url": "https://www.instahyre.com/job-504139-product-manager-at-oolka-bangalore/",
+   "is_strong_match": null,
+   "score": null,
+   "candidate_title": "Product Manager",
+   "id": 504139,
+   "title": "Product Manager",
+   "locations": "Bangalore",
+   "keywords": [
+    "AI",
+    "B2C",
+    "D2C",
+    "Fintech",
+    "LLM"
+   ],
+   "accept_outstation": true,
+   "gender": 0,
+   "is_sourced": false
+  },
+  {
+   "resource_uri": "/api/v1/candidate_opportunities/job_search/431826",
+   "employer": {
+    "resource_uri": "/api/v1/candidate_opportunity_employer/377",
+    "profile_image_src": "https://media.instahyre.com/images/profile/base/employer/377/efc6b030e3/amazon.webp",
+    "id": 377,
+    "company_name": "Amazon",
+    "company_tagline": "Earth's most customer-centric company",
+    "company_founded": 1994,
+    "employee_count": 1000,
+    "instahyre_note": "Amazon develops products and services, including Amazon Web Services and Alexa, for shoppers, sellers, content creators and developers worldwide.",
+    "instahyre_note_short": "Amazon develops technology products and services, including Amazon Web Services and Alexa.",
+    "show_diversity_employer_icon": true,
+    "show_featured_employer_icon": true
+   },
+   "interview_status": null,
+   "reviewed_at": null,
+   "public_url": "https://www.instahyre.com/job-431826-product-manager-at-amazon-bangalore/",
+   "is_strong_match": null,
+   "score": null,
+   "candidate_title": "Product Manager",
+   "id": 431826,
+   "title": "Product Manager",
+   "locations": "Bangalore",
+   "keywords": [
+    "\"Product Lifecycle Management\"",
+    "\"Product Management\"",
+    "Agenti AI",
+    "AI",
+    "B2B",
+    "LLM",
+    "Machine Learning",
+    "ML",
+    "Product",
+    "RAG"
+   ],
+   "accept_outstation": false,
+   "gender": 0,
+   "is_sourced": false
+  }
+ ],
+ "meta": {
+  "limit": 20,
+  "offset": 20,
+  "total_count": 3072,
+  "next": "/api/v1/candidate_opportunities/job_search?company_size=0&isLandingPage=True&jobLocations=Bangalore&job_type=0&skills=Product+Manager&limit=20&offset=40"
+ }
+}

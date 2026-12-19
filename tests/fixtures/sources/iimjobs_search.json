@@ -1,0 +1,425 @@
+{
+ "data": [
+  {
+   "id": 1752374,
+   "title": "Founder's Office Role - Startup",
+   "min": 5,
+   "max": 8,
+   "creatorDomainName": "interviewpanel.in",
+   "categoryId": 16,
+   "jobdesignation": "Founder's Office - Strategy & Operations",
+   "status": 1,
+   "jobDetailUrl": "https://www.iimjobs.com/j/founders-office-role-startup-1752374",
+   "femaleCandidate": 0,
+   "differentlyAbled": 0,
+   "exDefence": 0,
+   "workFromHome": 0,
+   "femaleBackWorkForce": 0,
+   "confidential": 0,
+   "premium": 1,
+   "brandedJd": 0,
+   "star": 0,
+   "applyStatus": 1,
+   "applyCount": 469,
+   "createdTimeMs": 1797241287975,
+   "createdTime": 1797186600000,
+   "tagIdString": "409 1180134",
+   "tags": [
+    {
+     "id": 409,
+     "name": "Corporate Strategy",
+     "isMandatory": true
+    },
+    {
+     "id": 1180134,
+     "name": "Business Operations",
+     "isMandatory": true
+    }
+   ],
+   "locations": [
+    {
+     "id": 3,
+     "name": "Bangalore"
+    }
+   ],
+   "companyStatus": 2,
+   "applyUrl": "",
+   "videoUrl": "",
+   "assessmentFlags": 0,
+   "mediaResume": 0,
+   "industry": "2,13,14",
+   "functionalArea": 4,
+   "minSal": 0,
+   "maxSal": 0,
+   "hideSal": 1,
+   "otherLocation": "",
+   "brandJobFlag": 0,
+   "companyData": {
+    "companyId": 0,
+    "companyName": "Orangemint Technologies",
+    "logo": "https://recruiter-static-content.s3.ap-south-1.amazonaws.com/CompanyLogos/centralised-38438.webp"
+   },
+   "refCode": "sp_prm",
+   "preferedIndustry": [
+    {
+     "text": "FinTech",
+     "value": 1
+    }
+   ],
+   "industryArray": [
+    2,
+    13,
+    14
+   ],
+   "showCompanyLogoFlag": 0,
+   "refJobId": 1752374,
+   "location": [
+    {
+     "id": 3,
+     "name": "Bangalore"
+    }
+   ],
+   "minRatingAb": 3.8
+  },
+  {
+   "id": 1753794,
+   "title": "CG-VAK - Strategy & Founder's Office Associate - IIT",
+   "min": 3,
+   "max": 7,
+   "creatorDomainName": "cgvakindia.com",
+   "categoryId": 16,
+   "jobdesignation": "Associate - Strategy & Founder's Office",
+   "status": 1,
+   "jobDetailUrl": "https://www.iimjobs.com/j/cg-vak-strategy-founders-office-associate-iit-1753794",
+   "femaleCandidate": 0,
+   "differentlyAbled": 0,
+   "exDefence": 0,
+   "workFromHome": 0,
+   "femaleBackWorkForce": 0,
+   "confidential": 0,
+   "premium": 0,
+   "brandedJd": 0,
+   "star": 0,
+   "applyStatus": 1,
+   "applyCount": 27,
+   "createdTimeMs": 1797650669735,
+   "createdTime": 1797618600000,
+   "tagIdString": "409 31 369 535 218",
+   "tags": [
+    {
+     "id": 409,
+     "name": "Corporate Strategy",
+     "isMandatory": true
+    },
+    {
+     "id": 31,
+     "name": "Business Analysis",
+     "isMandatory": true
+    },
+    {
+     "id": 369,
+     "name": "Strategy Consulting",
+     "isMandatory": false
+    },
+    {
+     "id": 535,
+     "name": "Data Analytics",
+     "isMandatory": false
+    },
+    {
+     "id": 218,
+     "name": "Market Research",
+     "isMandatory": false
+    }
+   ],
+   "locations": [
+    {
+     "id": 38,
+     "name": "Noida"
+    }
+   ],
+   "companyStatus": 1,
+   "applyUrl": "",
+   "videoUrl": "",
+   "assessmentFlags": 0,
+   "mediaResume": 0,
+   "industry": "14",
+   "functionalArea": 4,
+   "minSal": 0,
+   "maxSal": 0,
+   "hideSal": 1,
+   "otherLocation": "",
+   "brandJobFlag": 0,
+   "companyData": {
+    "companyId": 0,
+    "companyName": "CG-VAK Software & Exports",
+    "logo": "https://recruiter-static-content.s3.ap-south-1.amazonaws.com/CompanyLogos/centralised-8521.webp"
+   },
+   "refCode": "sp",
+   "preferedIndustry": [],
+   "industryArray": [
+    14
+   ],
+   "showCompanyLogoFlag": 0,
+   "refJobId": 1753794,
+   "location": [
+    {
+     "id": 38,
+     "name": "Noida"
+    }
+   ],
+   "minRatingAb": 3.8
+  },
+  {
+   "id": 1753638,
+   "title": "Anakin - Founder's Office Role - GTM Engineering",
+   "min": 1,
+   "max": 4,
+   "creatorDomainName": "anakin.company",
+   "categoryId": 15,
+   "jobdesignation": "Founder's Office - GTM Engineering",
+   "status": 1,
+   "jobDetailUrl": "https://www.iimjobs.com/j/anakin-founders-office-role-gtm-engineering-1753638",
+   "femaleCandidate": 0,
+   "differentlyAbled": 0,
+   "exDefence": 0,
+   "workFromHome": 0,
+   "femaleBackWorkForce": 0,
+   "confidential": 0,
+   "premium": 0,
+   "brandedJd": 0,
+   "star": 0,
+   "applyStatus": 1,
+   "applyCount": 90,
+   "createdTimeMs": 1797591117738,
+   "createdTime": 1797532200000,
+   "tagIdString": "80 1185032 2059",
+   "tags": [
+    {
+     "id": 80,
+     "name": "IT Product Management",
+     "isMandatory": true
+    },
+    {
+     "id": 1185032,
+     "name": "IT Product Strategy",
+     "isMandatory": true
+    },
+    {
+     "id": 2059,
+     "name": "Marketing Automation",
+     "isMandatory": true
+    }
+   ],
+   "locations": [
+    {
+     "id": 3,
+     "name": "Bangalore"
+    }
+   ],
+   "companyStatus": 1,
+   "applyUrl": "",
+   "videoUrl": "",
+   "assessmentFlags": 1,
+   "mediaResume": 0,
+   "industry": "14",
+   "functionalArea": 8,
+   "minSal": 20,
+   "maxSal": 35,
+   "hideSal": 0,
+   "otherLocation": "",
+   "brandJobFlag": 0,
+   "companyData": {
+    "companyId": 0,
+    "companyName": "Anakin Skywalker",
+    "logo": "https://recruiter-static-content.s3.ap-south-1.amazonaws.com/CompanyLogos/centralised-20445.webp"
+   },
+   "refCode": "sp",
+   "preferedIndustry": [],
+   "industryArray": [
+    14
+   ],
+   "showCompanyLogoFlag": 0,
+   "refJobId": 1753638,
+   "location": [
+    {
+     "id": 3,
+     "name": "Bangalore"
+    }
+   ],
+   "minRatingAb": 3.8
+  },
+  {
+   "id": 1752359,
+   "title": "Founder's Office Role - Business Strategy - EdTech",
+   "min": 0,
+   "max": 2,
+   "creatorDomainName": "talent-pursuits.com",
+   "categoryId": 16,
+   "jobdesignation": "Founder's Office Role - Business Strategy",
+   "status": 1,
+   "jobDetailUrl": "https://www.iimjobs.com/j/founders-office-role-business-strategy-edtech-1752359",
+   "femaleCandidate": 0,
+   "differentlyAbled": 0,
+   "exDefence": 0,
+   "workFromHome": 0,
+   "femaleBackWorkForce": 0,
+   "confidential": 0,
+   "premium": 0,
+   "brandedJd": 0,
+   "star": 0,
+   "applyStatus": 1,
+   "applyCount": 145,
+   "createdTimeMs": 1797237758063,
+   "createdTime": 1797186600000,
+   "tagIdString": "409 1180134",
+   "tags": [
+    {
+     "id": 409,
+     "name": "Corporate Strategy",
+     "isMandatory": true
+    },
+    {
+     "id": 1180134,
+     "name": "Business Operations",
+     "isMandatory": false
+    }
+   ],
+   "locations": [
+    {
+     "id": 2,
+     "name": "Mumbai"
+    }
+   ],
+   "companyStatus": 1,
+   "applyUrl": "",
+   "videoUrl": "",
+   "assessmentFlags": 1,
+   "mediaResume": 0,
+   "industry": "6",
+   "functionalArea": 4,
+   "minSal": 0,
+   "maxSal": 0,
+   "hideSal": 1,
+   "otherLocation": "",
+   "brandJobFlag": 0,
+   "companyData": {
+    "companyId": 0,
+    "companyName": "Talent Pursuits",
+    "logo": "https://s3.ap-south-1.amazonaws.com/recruiter-static-content/CompanyLogos/centralised-26248.webp"
+   },
+   "refCode": "sp",
+   "preferedIndustry": [
+    {
+     "text": "Ed-Tech",
+     "value": 3
+    }
+   ],
+   "industryArray": [
+    6
+   ],
+   "showCompanyLogoFlag": 0,
+   "refJobId": 1752359,
+   "location": [
+    {
+     "id": 2,
+     "name": "Mumbai"
+    }
+   ],
+   "minRatingAb": 3.8
+  },
+  {
+   "id": 1753810,
+   "title": "Founder's Office Associate - Strategy & Operations - Top 7 IIT",
+   "min": 1,
+   "max": 4,
+   "creatorDomainName": "talentpro.org.in",
+   "categoryId": 16,
+   "jobdesignation": "Founder's Office Associate",
+   "status": 1,
+   "jobDetailUrl": "https://www.iimjobs.com/j/founders-office-associate-strategy-operations-top-7-iit-1753810",
+   "femaleCandidate": 0,
+   "differentlyAbled": 0,
+   "exDefence": 0,
+   "workFromHome": 0,
+   "femaleBackWorkForce": 0,
+   "confidential": 0,
+   "premium": 0,
+   "brandedJd": 0,
+   "star": 0,
+   "applyStatus": 1,
+   "applyCount": 29,
+   "createdTimeMs": 1797660145705,
+   "createdTime": 1797618600000,
+   "tagIdString": "409 1180134 365 178",
+   "tags": [
+    {
+     "id": 409,
+     "name": "Corporate Strategy",
+     "isMandatory": false
+    },
+    {
+     "id": 1180134,
+     "name": "Business Operations",
+     "isMandatory": false
+    },
+    {
+     "id": 365,
+     "name": "Financial Modeling",
+     "isMandatory": false
+    },
+    {
+     "id": 178,
+     "name": "Financial Analysis",
+     "isMandatory": false
+    }
+   ],
+   "locations": [
+    {
+     "id": 38,
+     "name": "Noida"
+    }
+   ],
+   "companyStatus": 2,
+   "applyUrl": "",
+   "videoUrl": "",
+   "assessmentFlags": 1,
+   "mediaResume": 0,
+   "industry": "4,13",
+   "functionalArea": 4,
+   "minSal": 20,
+   "maxSal": 25,
+   "hideSal": 0,
+   "otherLocation": "",
+   "brandJobFlag": 0,
+   "companyData": {
+    "companyId": 0,
+    "companyName": "Talentxo",
+    "logo": "https://recruiter-static-content.s3.ap-south-1.amazonaws.com/CompanyLogos/centralised-43204.webp"
+   },
+   "refCode": "sp",
+   "preferedIndustry": [],
+   "industryArray": [
+    4,
+    13
+   ],
+   "jobCompanyId": 83168,
+   "showCompanyLogoFlag": 1,
+   "refJobId": 1753810,
+   "location": [
+    {
+     "id": 38,
+     "name": "Noida"
+    }
+   ],
+   "minRatingAb": 3.8
+  }
+ ],
+ "page": "0",
+ "limit": 50,
+ "count": 20,
+ "totalJobs": 26,
+ "count1Year": 649,
+ "totalPages": 0,
+ "hasMore": false
+}
