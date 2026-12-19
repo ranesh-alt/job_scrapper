@@ -1,77 +1,94 @@
-"""Mesa job sourcing tool. Run: python server.py -> http://localhost:8765
-GET  /api/jobs        cached results (page load never scrapes)
-POST /api/refresh     starts a full scrape in the background (Wellfound + YC + LinkedIn)
-GET  /api/status      progress of the running scrape
-GET  /api/export.csv  the 8 agreed columns (+ pay, flags) for the Google Sheet
+"""Mesa job sourcing dashboard.
+
+    python server.py                 -> http://localhost:8765  (opens the browser)
+    python server.py --port 8766 --no-browser
+
+All request handling lives in mesa/api.py (see the endpoint list there). This file only owns the socket:
+it listens on 127.0.0.1 only, so the dashboard is never reachable from another computer.
 """
-import csv, io, json, threading, webbrowser, urllib.parse
+import argparse, socket, sys, threading, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
-import pipeline
 
-ROOT = Path(__file__).parent
-PORT = 8765
-COLS = ["Posted date", "Company", "Role title", "Job profile", "Role family", "Sector", "Location", "Compensation (as stated)", "Work mode", "Funding stage",
-        "Org headcount", "Link", "Pay-capacity tier", "Signals", "Source", "Flags"]
+from mesa import api
+
+DEFAULT_PORT = 8765
 
 
-def load():
-    return json.loads(pipeline.OUT.read_text(encoding="utf-8")) if pipeline.OUT.exists() else {"jobs": [], "excluded": [], "fetched_at": None}
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    server_version = "Mesa"
+    sys_version = ""
 
-
-def to_csv(d, ideal="20"):
-    out = io.StringIO(); w = csv.writer(out); w.writerow(COLS)
-    for j in d["jobs"]:
-        w.writerow([(j["date_posted"] or "")[:10], j["organization"], j["title"], j.get("profile", ""), j["family"], ", ".join(j.get("sectors") or []),
-                    "; ".join(j["locations_normalized"]), j["ctc"] or "Not disclosed", j.get("work_mode", ""), ((j.get("funding") or {}).get("stage") or ""),
-                    j["headcount"], j["url"], j.get("tier", ""), "; ".join(j.get("signals") or []), j["source"], "; ".join(j["flags"])])
-    return "\ufeff" + out.getvalue()  # BOM so Excel shows the rupee sign correctly
-
-
-class H(BaseHTTPRequestHandler):
-    def _send(self, code, body, ctype="application/json", extra=None):
-        b = body if isinstance(body, bytes) else body.encode("utf-8")
-        self.send_response(code); self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(len(b)))
-        for k, v in (extra or {}).items(): self.send_header(k, v)
-        self.end_headers(); self.wfile.write(b)
+    def _reply(self, method):
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = 0
+        if n > api.MAX_BODY:
+            body, self.close_connection = b"x" * (api.MAX_BODY + 1), True      # do not read it; handle() answers 413
+        else:
+            body = self.rfile.read(n) if n > 0 else b""
+        r = api.handle(method, self.path, dict(self.headers.items()), body)
+        self.send_response(r.status)
+        for k, v in r.headers.items():
+            self.send_header(k, v)
+        self.send_header("Content-Length", str(len(r.body)))
+        self.end_headers()
+        if method != "HEAD":
+            self.wfile.write(r.body)
 
     def do_GET(self):
-        p = urllib.parse.urlparse(self.path).path
-        if p in ("/", "/index.html"):
-            self._send(200, (ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
-        elif p.startswith("/assets/") and p.count("/") == 2 and (ROOT / p.lstrip("/")).is_file():   # logo + favicon only (flat folder, no traversal)
-            f = ROOT / p.lstrip("/")
-            self._send(200, f.read_bytes(), {"png": "image/png", "svg": "image/svg+xml", "webp": "image/webp"}.get(f.suffix.lstrip("."), "application/octet-stream"), {"Cache-Control": "max-age=86400"})
-        elif p == "/api/jobs":
-            self._send(200, json.dumps(load()))
-        elif p == "/api/status":
-            self._send(200, json.dumps(pipeline.PROGRESS))
-        elif p == "/api/export.csv":
-            self._send(200, to_csv(load(), (urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("ideal") or ["20"])[0]), "text/csv; charset=utf-8", {"Content-Disposition": "attachment; filename=mesa_jobs.csv"})
-        else:
-            self._send(404, '{"error":"not found"}')
+        self._reply("GET")
+
+    def do_HEAD(self):
+        self._reply("HEAD")
 
     def do_POST(self):
-        if urllib.parse.urlparse(self.path).path == "/api/refresh":
-            if pipeline.PROGRESS["running"]:
-                return self._send(409, json.dumps({"error": "already running"}))
-            threading.Thread(target=lambda: _safe(), daemon=True).start()
-            self._send(202, json.dumps({"started": True}))
-        else:
-            self._send(404, '{"error":"not found"}')
+        self._reply("POST")
+
+    def do_PUT(self):
+        self._reply("PUT")
+
+    do_DELETE = do_PATCH = do_OPTIONS = do_PUT      # all answered with 405 by api.handle
 
     def log_message(self, *a):
         pass
 
 
-def _safe():
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = False      # on Windows, address reuse would let two copies listen on the same port
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Mesa job sourcing dashboard (this computer only)")
+    ap.add_argument("--port", type=int, default=DEFAULT_PORT)
+    ap.add_argument("--no-browser", action="store_true", help="do not open the dashboard in the browser")
+    a = ap.parse_args(argv)
+    url = f"http://localhost:{a.port}"
     try:
-        pipeline.run_all()
-    except Exception as e:
-        print("run failed:", e)
+        srv = Server(("127.0.0.1", a.port), Handler)
+    except OSError:
+        print(f"The dashboard is already running. Open {url} in your browser.")
+        if not a.no_browser:
+            webbrowser.open(url)
+        return 1
+    print(f"Mesa job sourcing at {url}   (keep this window open; press Ctrl+C to stop)", flush=True)
+    if not a.no_browser:
+        threading.Timer(1.0, lambda: webbrowser.open(url)).start()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        print("Stopped.")
+    finally:
+        srv.server_close()
+    return 0
 
 
 if __name__ == "__main__":
-    print(f"Mesa job sourcing at http://localhost:{PORT}  (Ctrl+C to stop)")
-    threading.Timer(1.0, lambda: webbrowser.open(f"http://localhost:{PORT}")).start()
-    ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()
+    sys.exit(main())
