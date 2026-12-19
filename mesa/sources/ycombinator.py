@@ -69,6 +69,8 @@ def parse_job_page(body, job):
         h["industry"] = ", ".join(co["tags"])
     if co.get("long_description"):
         h["about_long"] = co["long_description"].strip()
+    if co.get("linkedin_url"):
+        h["linkedin_url"] = co["linkedin_url"]
     if co.get("ycdc_status"):
         h["yc_status"] = co["ycdc_status"]
     return job["description_complete"]

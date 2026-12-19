@@ -11,6 +11,8 @@ No sort or date filter is exposed logged-out, so the order is the board's own. N
 because nothing about it could be verified (see docs/notes/B.md).
 """
 import json
+from datetime import timedelta
+from pathlib import Path
 from urllib.parse import quote
 
 from .. import schema
@@ -80,13 +82,30 @@ def parse_job_page(body, job):
     return job["description_complete"]
 
 
+PAGE_CACHE = "instahyre_pages.json"     # cache/: what each job page said (date, JD ...), so later runs do not open the same page again
+CACHED = ("posted_at", "posted_precision", "description", "description_complete", "experience_text", "ctc_text")
+
+
+def _from_cache(job, ctx):
+    rec = (schema.read_json(Path(ctx.cache) / PAGE_CACHE, {}) or {}).get(job["id"])
+    if not rec or not rec.get("description_complete"):
+        return False
+    job.update({k: rec[k] for k in CACHED if k in rec})
+    return True
+
+
 def _read_one(job, run, _):
     body = common.http_get(job["url"], run.ctx)
     common.dump(f"instahyre_job_{job['id']}.html", body)
-    if body:
-        parse_job_page(body, job)
-    else:
+    if not body:
         run.notes.append(f"{job['id']}: job page gone (404)")
+        return
+    if parse_job_page(body, job):
+        f = Path(run.ctx.cache) / PAGE_CACHE
+        cache = schema.read_json(f, {}) or {}
+        cache[job["id"]] = dict({k: job[k] for k in CACHED}, read_on=run.ctx.today.isoformat())
+        keep_from = (run.ctx.today - timedelta(days=45)).isoformat()
+        schema.write_json(f, {k: v for k, v in cache.items() if v.get("read_on", "") >= keep_from})
 
 
 def _fetch(run):
@@ -103,7 +122,7 @@ def _fetch(run):
         for j in jobs:                                 # keep every card first, so a budget stop below still returns them
             run.add(j)
         for j in fresh:
-            if common.title_wanted(j["title"], run.ctx.rules):
+            if common.title_wanted(j["title"], run.ctx.rules) and not _from_cache(j, run.ctx):
                 run.load("job_views", search=False)
                 _read_one(j, run, None)
     try:

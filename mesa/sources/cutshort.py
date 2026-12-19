@@ -43,7 +43,7 @@ def to_job(x):
         pay = ""
     hints = {}
     for name, val in (("size_band", c.get("size")), ("founded", c.get("founded")), ("company_type", c.get("type")), ("funding_stage", c.get("stage")),
-                      ("website", (c.get("links") or {}).get("website")), ("about", common.to_text(c.get("sanitizedDescription") or c.get("description") or "")[:600])):
+                      ("website", (c.get("links") or {}).get("website")), ("linkedin_url", (c.get("links") or {}).get("linkedin")), ("about", common.to_text(c.get("sanitizedDescription") or c.get("description") or "")[:600])):
         if val:
             hints[name] = val
     hints["hiring_for_client"] = bool(x.get("hiringForClient") or c.get("hiringForClient"))

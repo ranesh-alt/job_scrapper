@@ -118,6 +118,8 @@ def apply_detail(job, d, today):
         job["closed"] = True
     if d.get("company_url") and not job.get("company_url"):
         job["company_url"] = d["company_url"].split("?")[0]
+    if job.get("company_url") and "/company/" in job["company_url"]:
+        job["company_hints"]["linkedin_url"] = job["company_url"]
     return job
 
 

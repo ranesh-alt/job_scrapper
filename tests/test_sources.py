@@ -341,6 +341,11 @@ class Safety(Base):
         self.assertIn("job_views budget", r["reason"])
         self.assertEqual(sum(1 for j in r["jobs"] if j["posted_precision"] == "exact"), 2)
         self.assertEqual(r["stats"]["cards_without_date"], 3)
+        ctx._budget_file = Path(self.tmp) / "budget2.json"                # next run: pages already read come from cache/instahyre_pages.json
+        with mock.patch.object(common, "http_get", side_effect=get) as g2:
+            r2 = instahyre.fetch(ctx)
+        self.assertEqual(sum(1 for j in r2["jobs"] if j["posted_precision"] == "exact"), 4)
+        self.assertEqual(sum(1 for c in g2.call_args_list if "/api/v1/" not in c.args[0]), 2, "only the 2 unread pages are opened")
 
     def test_details_budget_stop(self):
         ctx = make_ctx(self.tmp, live=True, wellfound={"max_pages_per_run": 1})
