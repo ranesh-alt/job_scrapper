@@ -256,9 +256,15 @@ def run(ctx=None, only=None, build_batch=True, resume=False):
 
         if build_batch:
             try:
+                todays = [x for x in batch.list_batches(ctx) if x.get("sourcing_day") == ctx.today.isoformat()]
+                if todays:            # never rebuild a draft behind an open page (review R3 F1): staff build again by hand
+                    _log(f"Batch for today already exists ({todays[0]['batch_id']}); not rebuilt automatically")
+                    raise StopIteration
                 b = batch.build_batch(jobs, ctx)
                 health["batch"] = {k: b.get(k) for k in ("batch_id", "count", "complete", "shortfall_reason", "boards")}
                 _log(f"Draft batch {b['batch_id']}: {len(b['jobs'])} of {ctx.rules['batch']['size']}" + ("" if b.get("complete") else f" ({b.get('shortfall_reason')})"))
+            except StopIteration:
+                pass
             except Exception as e:
                 errors.append(f"batch: {type(e).__name__}: {str(e)[:200]}"); _log(f"Batch not built: {e}")
         schema.write_json(ctx.data / schema.HEALTH_FILE, health)
