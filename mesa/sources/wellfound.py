@@ -1,21 +1,32 @@
 """Wellfound (AngelList Talent). Plain HTTP, logged-out; the role pages embed their listings as JSON (__NEXT_DATA__ > apolloState).
 
 Listing: https://wellfound.com/role/l/<role-slug>/<city>  -> title, exact go-live time, locations, pay, experience, company size + pitch + badges.
-Job page: https://wellfound.com/jobs/<id>-<slug>          -> schema.org JobPosting block with the full description.
+         Budget kind 'pages'.
+Job page: https://wellfound.com/jobs/<id>-<slug>          -> schema.org JobPosting block with the full description. Budget kind 'job_views'.
 There is no "newest" sort parameter on these pages; every card carries its own go-live date, which is what the age check uses.
-A slug Wellfound does not know returns a generic engineering list with HTTP 200: such pages carry no SeoRoleKeyword record,
-are discarded, and the slug is remembered in cache/sources_state.json so it is not requested again.
+A slug Wellfound does not have returns a generic engineering list with HTTP 200: such pages carry no SeoRoleKeyword record and are
+discarded. The slug is skipped for the rest of the run, and for 7 days once it failed in 2 runs in a row (common.MissingPages).
+
+Roles this board cannot search (ROLE_GAPS): only role pages are read. Wellfound's keyword job search (wellfound.com/jobs) asked for
+sign-in when last looked at and was not re-checked, so roles without a role page are not searched here.
 """
 from .. import schema
 from . import common
 
 KEY = "wellfound"
 BASE = "https://wellfound.com"
-# Wellfound's own role-page names for the 10 roles (board vocabulary, not rule values). Unknown slugs are detected and skipped.
+# Wellfound's own role-page names for the 10 roles (board vocabulary, not rule values). Pages the board lacks are detected and skipped.
 ROLE_SLUGS = ["chief-of-staff", "founders-office", "strategy", "business-operations", "program-manager",
               "operations-manager", "category-manager", "revenue-operations", "product-manager", "growth-manager", "growth-marketing",
               "marketing-manager", "brand-manager", "product-marketing-manager", "business-development", "partnerships-manager",
               "account-manager", "sales-manager"]
+# rules.json role id -> why it cannot be searched here (seen live on 19 Dec 2026: the slugs tried for these roles are not role pages)
+ROLE_GAPS = {
+    "founders_office": "no role page ('founders-office' is not one)",
+    "eir": "no role page ('entrepreneur-in-residence' is not one)",
+    "strategy": "no role page ('strategy', 'business-operations' are not role pages)",
+    "revenue": "no role page ('revenue-operations' is not one)",
+}
 CITY_SLUGS = {"Bengaluru": ["bangalore"], "Mumbai": ["mumbai"], "Delhi NCR": ["delhi", "gurgaon", "noida"], "Hyderabad": ["hyderabad"], "Pune": ["pune"]}
 INDIA = "india"                 # the India-wide page also lists remote roles open to India
 WORK_MODE = {"ONSITE": "On-site", "REMOTE": "Remote", "HYBRID": "Hybrid"}
@@ -36,25 +47,37 @@ def _size_band(bucket):
     return (bucket or "").replace("SIZE_", "").replace("_PLUS", "+").replace("_", "-") or None
 
 
-def parse_listing(body, slug=None):
-    """-> (jobs, known_slug). known_slug is False when Wellfound served its generic list for a role it does not know."""
+def _state(body):
+    """The page's apolloState data, or None when the page carries none (not a listing page at all)."""
     nd = common.next_data(body)
-    if not nd:
-        return [], True
-    st = nd["props"]["pageProps"]["apolloState"]["data"]
+    try:
+        st = nd["props"]["pageProps"]["apolloState"]["data"]
+    except (TypeError, KeyError):
+        return None
+    return st if isinstance(st, dict) else None
+
+
+def parse_listing(body, slug=None, skipped=None):
+    """-> (jobs, known_slug). known_slug is False when Wellfound served its generic list for a role it does not have,
+    and None when the page had no listing data at all."""
+    st = _state(body)
+    if st is None:
+        return [], None
     known = any(k.startswith("SeoRoleKeyword") for k in st)
     if slug and not known:
         return [], False
     owner = {}
     for k, v in st.items():
-        if k.startswith("StartupResult"):
-            badges = [st[b["__ref"]] for b in (v.get("badges") or []) if b.get("__ref") in st]
+        if k.startswith("StartupResult") and isinstance(v, dict):
+            badges = [st[b["__ref"]] for b in (v.get("badges") or []) if isinstance(b, dict) and b.get("__ref") in st]
             for ref in v.get("highlightedJobListings") or []:
-                owner[ref["__ref"]] = (v, badges)
-    jobs = []
-    for k, v in st.items():
-        if not k.startswith("JobListingSearchResult") or not v.get("title"):
-            continue
+                if isinstance(ref, dict) and ref.get("__ref"):
+                    owner[ref["__ref"]] = (v, badges)
+
+    def build(item):
+        k, v = item
+        if not v.get("title"):
+            return None
         co, badges = owner.get(k) or ({}, [])
         locs = list(v.get("locationNames") or [])
         if v.get("remote"):
@@ -74,15 +97,17 @@ def parse_listing(body, slug=None):
         if stage:
             hints["company_stage"] = stage            # Wellfound's own wording ("Early Stage", "Growth Stage" ...), not a funding round
         kind = (v.get("remoteConfig") or {}).get("kind")
+        posted = common.epoch_day(v.get("liveStartAt"))
         j = schema.new_job(
-            KEY, v["id"], f"{BASE}/jobs/{v['id']}-{v.get('slug') or ''}", v["title"], co.get("name") or "",
+            KEY, v["id"], f"{BASE}/jobs/{v['id']}-{v.get('slug') or ''}", str(v["title"]).strip(), co.get("name") or "",
             company_url=f"{BASE}/company/{co['slug']}" if co.get("slug") else None, locations_raw=locs,
-            posted_at=common.epoch_day(v.get("liveStartAt")), posted_precision="exact" if v.get("liveStartAt") else "unknown",
+            posted_at=posted, posted_precision="exact" if posted else "unknown",
             ctc_text=v.get("compensation") or "", work_mode_hint=WORK_MODE.get(kind), experience_text=exp,
             logo=co.get("logoUrl"), company_hints=hints)
         j["job_type"] = v.get("jobType")
-        jobs.append(j)
-    return jobs, True
+        return j
+    cards = [(k, v) for k, v in st.items() if k.startswith("JobListingSearchResult") and isinstance(v, dict)]
+    return common.each_card(cards, build, skipped), True
 
 
 def parse_job_page(body, job):
@@ -92,7 +117,7 @@ def parse_job_page(body, job):
         return False
     job["description"] = common.to_text(ld["description"])
     job["description_complete"] = bool(job["description"])
-    org = ld.get("hiringOrganization") or {}
+    org = ld.get("hiringOrganization") if isinstance(ld.get("hiringOrganization"), dict) else {}
     if org.get("sameAs"):
         job["company_hints"]["website"] = org["sameAs"]
     if ld.get("industry"):
@@ -103,26 +128,38 @@ def parse_job_page(body, job):
 
 
 def _fetch(run):
-    bad = set(common.state_get(run.ctx, "wellfound.unknown_slugs", []) or [])
-    plan = [p for p in search_urls(run.ctx.rules) if p[0] not in bad]
+    common.role_gap_stats(run, ROLE_GAPS)
+    missing = common.MissingPages(run)
+    if missing.skipped_now():
+        run.notes.append("role pages skipped (not on this board): " + ", ".join(missing.skipped_now()))
 
     def one(item):
         role, loc, url = item
-        if role in bad:
+        if missing.skip(role):
             return
         run.load("pages")
         body = common.http_get(url, run.ctx)
-        common.dump(f"wellfound_{role}_{loc}.html", body)
-        jobs, known = parse_listing(body, role)
-        if body and not known:
-            bad.add(role)
-            common.state_set(run.ctx, "wellfound.unknown_slugs", sorted(bad))
-            run.notes.append(f"Wellfound has no role page '{role}' (skipped from now on)")
+        run.dump(f"wellfound_{role}_{loc}.html", body)
+        jobs, known = parse_listing(body, role, run.skipped)
+        if not body:                                   # 404: this role / city combination does not exist
+            run.answer([], missing=True)
             return
+        if known is None:                              # no listing data in the page at all
+            run.answer(None)
+            return
+        if known is False:
+            missing.miss(role)
+            run.answer([], missing=True)
+            return
+        missing.hit(role)
         for j in jobs:
             run.add(j)
         run.log(f"{role}/{loc}: {len(jobs)} cards (unique so far {len(run.jobs)})")
-    common.rotating(run, plan, one)
+        run.answer([j["id"] for j in jobs])
+    try:
+        common.rotating(run, search_urls(run.ctx.rules), one)
+    finally:
+        missing.save()
 
 
 def fetch(ctx):
@@ -131,12 +168,12 @@ def fetch(ctx):
 
 def _read_one(job, run, _):
     body = common.http_get(job["url"], run.ctx)
-    common.dump(f"wellfound_job_{job['id']}.html", body)
+    run.dump(f"wellfound_job_{job['id']}.html", body)
     if not body:
-        run.notes.append(f"{job['id']}: job page gone (404)")
+        common.page_gone(job, run)
         return
     parse_job_page(body, job)
 
 
 def fetch_details(jobs, ctx):
-    return common.run_details(KEY, jobs, ctx, _read_one, kind="pages")
+    return common.run_details(KEY, jobs, ctx, _read_one, kind="job_views")

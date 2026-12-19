@@ -54,11 +54,12 @@ def main(argv=None):
     cap, n_details, out = opt("--cap", int), opt("--details", int), opt("--out")
     only = [a for a in argv if a in ADAPTERS] or None
     ctx = capped_ctx(cap)
+    made = [ctx._budget_file] if cap is not None else []      # smoke budget files are removed again at the end
     results = run(ctx, only)
     summary = {k: summarise(r) for k, r in results.items()}
     if n_details:
-        dctx = capped_ctx(n_details, "smoke_details")
-        dctx._sources_blocked = dict(getattr(ctx, "_sources_blocked", None) or {})     # a board that walled during fetch is not visited again
+        dctx = capped_ctx(n_details, "smoke_details")       # blocks are shared through cache/blocks.json: a walled board is not visited again
+        made.append(dctx._budget_file)
         for k, r in results.items():
             todo = [j for j in r["jobs"] if not j["description_complete"]]
             todo.sort(key=lambda j: not common.title_wanted(j["title"], ctx.rules))
@@ -71,6 +72,9 @@ def main(argv=None):
             d["sample"] = [{"title": j["title"], "posted_at": j["posted_at"], "precision": j["posted_precision"], "is_repost": j["is_repost"], "jd_chars": len(j["description"]),
                             "ctc_text": j["ctc_text"], "applicants": j["applicants"], "hints": sorted(j["company_hints"])} for j in todo[:3]]
             summary[k]["details"] = d
+    for f in made:
+        if "budget_smoke" in f.name:
+            f.unlink(missing_ok=True)
     text = json.dumps(summary, ensure_ascii=False, indent=1)
     print(text)
     if out:
