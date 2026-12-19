@@ -177,7 +177,11 @@ def _with_rows(batch):
     """Add the sheet view (header + rows from mesa.export.to_rows) so the page shows exactly what the export contains."""
     out = dict(batch)
     try:
-        rows = _module("mesa.export").to_rows(batch)      # the whole batch: ages are counted from its sourcing day
+        to_rows = _module("mesa.export").to_rows
+        try:      # the whole batch, so ages are counted from its sourcing day; safe=False because the page escapes text itself
+            rows = to_rows(batch, safe=False)      # (the leading ' that protects spreadsheets belongs in the files, not on screen)
+        except TypeError:
+            rows = to_rows(batch)
         out["columns"], out["rows"] = list(rows[0]), [list(x) for x in rows[1:]]
     except ApiError:
         pass          # mesa.export not there yet: the page falls back to its own rendering of the same columns

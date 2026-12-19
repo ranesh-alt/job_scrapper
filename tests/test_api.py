@@ -26,12 +26,13 @@ def stub_export():
     m = types.ModuleType("mesa.export")
     cols = schema.load_rules()["output_columns"]
 
-    def to_rows(jobs):
+    def to_rows(jobs, rules=None, safe=True):
         jobs = jobs["jobs"] if isinstance(jobs, dict) else jobs      # a whole batch is accepted too, as in the real module
+        guard = lambda v: "'" + v if safe and isinstance(v, str) and v[:1] in "=+-@" and v else v      # spreadsheet formula guard, as in the real module
         rows = [[j["company"], j["title"], j.get("role"), j.get("level"), ", ".join(j.get("locations") or []), j.get("posted_at"), j.get("age_days"),
                  (j.get("ctc") or {}).get("display"), (j.get("education") or {}).get("label"), "Not found", "Not found", j["source"], j["url"],
                  "; ".join(j.get("notes") or [])] for j in sorted(jobs, key=lambda j: j.get("posted_at") or "", reverse=True)]
-        return [list(cols)] + rows
+        return [list(cols)] + [[guard(v) for v in r] for r in rows]
     m.to_rows = to_rows
     m.to_csv = lambda jobs: "\ufeff" + "\r\n".join(",".join('"%s"' % str(v).replace('"', '""') for v in r) for r in to_rows(jobs)) + "\r\n"
     m.to_tsv = lambda jobs: "\n".join("\t".join(str(v) for v in r) for r in to_rows(jobs))
@@ -501,6 +502,15 @@ class BatchFlow(ApiCase):
         again = self.post(f"/api/batch/{b['batch_id']}/ship")
         self.assertEqual(again.status, 409); self.assertIn("already shipped", again.json()["error"])
         self.assertEqual(self.get("/api/batches").json()["batches"][0]["status"], "shipped")
+
+    def test_page_rows_are_not_formula_guarded_but_files_are(self):
+        d = schema.read_json(self.tmp / schema.JOBS_FILE)
+        d["jobs"][0]["title"] = "- Growth Manager"
+        schema.write_json(self.tmp / schema.JOBS_FILE, d)
+        b = self.post("/api/batch/build").json()
+        self.assertIn("- Growth Manager", [r[1] for r in b["rows"]], "on screen the title is shown exactly as posted")
+        tsv = self.get(f"/api/batch/{b['batch_id']}/export.tsv").body.decode("utf-8")
+        self.assertIn("	'- Growth Manager	", tsv, "in the file a leading ' stops a spreadsheet reading it as a formula")
 
     def test_link_check_only_when_asked(self):
         self.post("/api/batch/build"); self.post("/api/batch/build", {"check": True}); self.post("/api/batch/build", {"check": "yes"})
