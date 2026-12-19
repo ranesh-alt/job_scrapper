@@ -95,7 +95,7 @@ def invariants(jobs, ctx):
         ids = [c["id"] for c in j.get("checks", [])]
         if ids != schema.CHECK_IDS: bad.append(f"checks missing or out of order: {tag}")
         if _failed(j): bad.append(f"qualified with a failed check: {tag}")
-        if any(c["status"] == "review" for c in j.get("checks", [])): bad.append(f"qualified with a check awaiting review: {tag}")
+        if any(c["status"] == "review" for c in j.get("checks", [])) and not any(str(n).startswith("Kept by a person") for n in j.get("notes") or []): bad.append(f"qualified with a check awaiting review: {tag}")
         if not (j.get("url") or "").startswith("http"): bad.append(f"no link: {tag}")
         if not j.get("posted_at"): bad.append(f"no post date: {tag}")
         elif not 0 <= (ctx.today - date.fromisoformat(j["posted_at"])).days <= cap: bad.append(f"post date outside 0-{cap} days: {tag}")
@@ -232,6 +232,14 @@ def run(ctx=None, only=None, build_batch=True, resume=False):
             if j["verdict"] == "rejected" and _first_fail(j) in schema.CHEAP_CHECKS + [None]:
                 j["description"] = ""; j["description_complete"] = False        # not needed again, keeps the file small
         _each(jobs, fin, "verdict", errors)
+        # a person's Keep / Drop on the review queue (data/decisions.json, written by the dashboard) is final for that posting
+        decisions = schema.read_json(ctx.data / "decisions.json", {}) or {}
+        for j in jobs:
+            d = decisions.get(j.get("id")) or {}
+            if j.get("verdict") == "review" and d.get("decision") == "keep":
+                j["verdict"] = "qualified"; j["notes"] = [f"Kept by a person on {str(d.get('at', ''))[:10]}"] + (j.get("notes") or [])
+            elif j.get("verdict") in ("review", "qualified") and d.get("decision") == "drop":
+                j["verdict"] = "rejected"; j["reject_reason"] = "Dropped by a person" + (f": {d['note']}" if d.get("note") else "")
         jobs = [j for j in jobs if j.get("verdict") in schema.VERDICTS]
 
         bad = invariants(jobs, ctx)
