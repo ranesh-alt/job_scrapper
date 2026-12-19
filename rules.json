@@ -65,19 +65,19 @@
      "extra_titles": []},
     {"n": 6, "id": "operations_manager", "family": "Generalist / Business", "role": "Operations Manager", "level_band": "Junior–Mid", "default_level": "Mid",
      "titles": ["Operations Manager", "Business Operations", "Ops Manager", "City Manager", "Category Manager"],
-     "extra_titles": ["Manager - Operations", "Manager, Operations", "City Head", "City Lead"]},
+     "extra_titles": ["Manager - Operations", "Manager, Operations", "Manager Operations", "City Head", "City Lead"]},
     {"n": 7, "id": "revenue", "family": "Generalist / Business", "role": "Revenue", "level_band": "Junior–Mid", "default_level": "Mid",
      "titles": ["Revenue Manager", "Revenue Operations", "RevOps", "Revenue Growth Manager"],
-     "extra_titles": ["Rev Ops"]},
+     "extra_titles": ["Rev Ops", "Revenue Operations Manager", "Rev Ops Manager", "RevOps Manager"]},
     {"n": 8, "id": "product_manager", "family": "Product", "role": "Product Manager", "level_band": "APM to Lead", "default_level": "Mid",
      "titles": ["Associate Product Manager", "APM", "Product Manager", "Senior Product Manager", "Lead Product Manager", "Group Product Manager"],
      "extra_titles": ["Product Lead"]},
     {"n": 9, "id": "growth_marketing", "family": "Marketing", "role": "Growth and Marketing", "level_band": "Junior–Senior", "default_level": "Mid",
      "titles": ["Growth Manager", "Growth Lead", "Marketing Manager", "Brand Manager", "Product Marketing Manager", "Performance Marketing Manager", "Head of Growth"],
-     "extra_titles": ["Head of Marketing", "Marketing Lead", "Brand Lead", "Performance Marketing Lead", "Manager - Growth", "Manager, Growth"]},
+     "extra_titles": ["Head of Marketing", "Marketing Lead", "Brand Lead", "Performance Marketing Lead", "Manager - Growth", "Manager, Growth", "Manager - Marketing", "Manager Marketing", "Marketing Head", "Growth Head"]},
     {"n": 10, "id": "bd_partnerships", "family": "Sales and Partnerships", "role": "BD and Partnerships", "level_band": "Junior–Senior", "default_level": "Mid",
      "titles": ["Business Development Manager", "Partnerships Manager", "Strategic Partnerships", "Alliances Manager", "Key Account Manager", "Enterprise Sales Manager", "Sales Manager"],
-     "extra_titles": ["Partnerships Lead", "Partnership Manager", "Key Accounts Manager", "Strategic Alliances", "Manager - Partnerships", "Manager, Partnerships", "Manager - Business Development"]}
+     "extra_titles": ["Partnerships Lead", "Partnership Manager", "Key Accounts Manager", "Strategic Alliances", "Manager - Partnerships", "Manager, Partnerships", "Manager - Business Development", "Manager Business Development", "Business Development Lead", "Strategic Account Manager", "Enterprise Account Manager", "National Account Manager"]}
   ],
   "_roles_note": "'titles' are the spec's Search titles, used exactly. 'extra_titles' are close variants added during the build (set use_extra_titles to false to match the spec strictly). Matching is case-insensitive on whole words/phrases; apostrophes and hyphens are ignored. If a title matches several roles the longest matching phrase wins, then the lower row number.",
   "use_extra_titles": true,
@@ -137,7 +137,7 @@
                       "Larsen & Toubro", "L&T", "Vedanta", "JSW", "Hindustan Unilever", "HUL", "Nestle", "Procter & Gamble", "P&G", "Siemens", "Bosch", "Philips", "Samsung", "LG", "Sony",
                       "Accenture", "Capgemini", "Deloitte", "EY", "Ernst & Young", "KPMG", "PwC", "McKinsey", "BCG", "Bain", "Infosys", "TCS", "Wipro", "HCL", "Tech Mahindra", "Cognizant",
                       "LTIMindtree", "Mphasis", "Genpact", "Teleperformance", "Concentrix", "IndiGo", "Air India", "Vistara", "SpiceJet", "Airtel", "Vodafone", "Vi", "Emerson", "Honeywell",
-                      "Applied Materials", "Flutter Entertainment", "JioHotstar", "Hotstar", "Hero", "Maruti", "Apollo Hospitals", "Fortis", "Max Healthcare"],
+                      "Vodafone Idea", "Siemens Healthineers", "Kotak Neo", "Adani Ports", "PwC Acceleration Center", "Mahindra Holidays", "Tata Marcopolo", "Brembo", "TÜV SÜD", "IFF", "Landis+Gyr", "Linde", "Wells Fargo", "Syneos Health", "Applied Materials", "Flutter Entertainment", "JioHotstar", "Hotstar", "Hero", "Maruti", "Apollo Hospitals", "Fortis", "Max Healthcare"],
     "legacy_industries": ["Banking", "Airlines and Aviation", "IT Services and IT Consulting", "Outsourcing and Offshoring Consulting", "Government Administration", "Insurance", "Oil and Gas", "Telecommunications"],
     "drop_company_types": ["Public Company", "Government Agency", "Nonprofit", "Educational", "Self-Employed"],
     "_note": "Keep: startups and new-age founder-led companies up to 1,000 people, plus the scaled_startups list at any size. Drop: MNCs, legacy corporates, PSUs. A company on Mesa's own list (Desktop/Company Names.xlsx) is tagged 'On Mesa list' and counts as a startup signal, but it never overrides legacy_or_mnc (that list contains Amazon, EY and Capgemini). Headcount or type that could not be verified is 'unknown', never a silent pass."
@@ -162,9 +162,9 @@
 
   "boards": {
     "wellfound":  {"label": "Wellfound", "login": "optional", "priority": 1},
-    "iimjobs":    {"label": "IIMJobs", "login": "required", "priority": 2},
+    "iimjobs":    {"label": "IIMJobs", "login": "optional", "priority": 2},
     "linkedin":   {"label": "LinkedIn", "login": "optional", "priority": 3},
-    "instahyre":  {"label": "Instahyre", "login": "required", "priority": 4},
+    "instahyre":  {"label": "Instahyre", "login": "optional", "priority": 4},
     "cutshort":   {"label": "Cutshort", "login": "optional", "priority": 5},
     "naukri":     {"label": "Naukri", "login": "optional", "priority": 6},
     "ycombinator": {"label": "Y Combinator", "login": "none", "priority": 7},
@@ -182,7 +182,7 @@
   "pacing": {
     "_note": "Hard limits so a logged-in account behaves like a careful person. Adapters must stop for the day at the first captcha, checkpoint, 'unusual activity' page or 429, and report status 'blocked'. No retries against a block.",
     "linkedin":  {"logged_in":  {"max_searches_per_run": 12, "max_job_views_per_day": 80, "max_company_views_per_day": 40, "delay_seconds": [8, 20], "long_pause_every": 12, "long_pause_seconds": [60, 150]},
-                  "logged_out": {"max_searches_per_run": 60, "max_job_views_per_day": 120, "max_company_views_per_day": 80, "delay_seconds": [3, 7]}},
+                  "logged_out": {"max_searches_per_run": 10, "max_job_views_per_day": 120, "max_company_views_per_day": 80, "delay_seconds": [3, 7]}},
     "naukri":    {"max_pages_per_run": 80, "delay_seconds": [2, 5]},
     "iimjobs":   {"max_pages_per_run": 30, "max_job_views_per_day": 80, "delay_seconds": [5, 12]},
     "instahyre": {"max_pages_per_run": 30, "max_job_views_per_day": 80, "delay_seconds": [5, 12]},

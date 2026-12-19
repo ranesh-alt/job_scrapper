@@ -702,9 +702,9 @@ class NoRuleConstants(unittest.TestCase):
             self.assertNotIn(word.lower(), literals, f"rule value '{word}' is hard-coded in mesa/rules.py")
 
     def test_known_tie_is_documented(self):
-        """'longest phrase, then lower row' sends these two to row 6, not row 7 (see docs/notes/A.md, 'For the integrator')."""
-        self.assertEqual(R.match_title("Revenue Operations Manager", RULES)["role_id"], "operations_manager")
-        self.assertEqual(R.match_title("Rev Ops Manager", RULES)["role_id"], "operations_manager")
+        """These tied with row 6 on phrase length; rules.json now lists them under Revenue so they land in row 7."""
+        self.assertEqual(R.match_title("Revenue Operations Manager", RULES)["role_id"], "revenue")
+        self.assertEqual(R.match_title("Rev Ops Manager", RULES)["role_id"], "revenue")
 
 
 if __name__ == "__main__":

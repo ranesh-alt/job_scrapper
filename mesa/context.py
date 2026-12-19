@@ -14,6 +14,7 @@ class Ctx:
         self.data = schema.DATA
         self.cache.mkdir(parents=True, exist_ok=True)
         self._budget_file = self.cache / f"budget_{self.today.isoformat()}.json"
+        self._run_used = {}
 
     # ---- pacing ----
     def limits(self, site, logged_in=False):
@@ -28,17 +29,23 @@ class Ctx:
         self._sleep(random.uniform(lo, hi))
 
     def spend(self, site, kind, n=1, logged_in=False):
-        """Count n units of `kind` (e.g. 'job_views', 'company_views', 'pages', 'searches') against today's budget for the site.
+        """Count n units of `kind` (e.g. 'job_views', 'company_views', 'pages', 'searches') against the budget for the site.
+        `max_<kind>_per_day` budgets are kept on disk and shared by every run that day; `max_<kind>_per_run` budgets belong to this Ctx.
         Returns False, without counting, when the budget in rules.json > pacing would be exceeded: the caller must then stop."""
         lim = self.limits(site, logged_in)
-        cap = lim.get(f"max_{kind}_per_day", lim.get(f"max_{kind}_per_run"))
-        used = schema.read_json(self._budget_file, {})
         key = f"{site}.{kind}"
-        if cap is not None and used.get(key, 0) + n > cap:
+        if f"max_{kind}_per_day" in lim:
+            used = schema.read_json(self._budget_file, {})
+            if used.get(key, 0) + n > lim[f"max_{kind}_per_day"]:
+                return False
+            used[key] = used.get(key, 0) + n
+            schema.write_json(self._budget_file, used)
+            return True
+        cap = lim.get(f"max_{kind}_per_run")
+        if cap is not None and self._run_used.get(key, 0) + n > cap:
             return False
-        used[key] = used.get(key, 0) + n
-        schema.write_json(self._budget_file, used)
+        self._run_used[key] = self._run_used.get(key, 0) + n
         return True
 
     def used(self, site, kind):
-        return schema.read_json(self._budget_file, {}).get(f"{site}.{kind}", 0)
+        return schema.read_json(self._budget_file, {}).get(f"{site}.{kind}", 0) + self._run_used.get(f"{site}.{kind}", 0)

@@ -86,11 +86,13 @@ def run(ctx=None, only=None, build_batch=True):
         # boards that were not read this run (blocked, needs sign-in, --only): carry their still-fresh jobs over from the last run
         prev = (schema.read_json(ctx.data / schema.JOBS_FILE, {}) or {}).get("jobs", [])
         ran_ok = {k for k, r in results.items() if r.get("status") in ("ok", "partial") and r.get("jobs")}
-        carried = [schema.new_job(**{k: p.get(k) for k in schema.RAW_FIELDS if k not in ("id", "source", "url", "title", "company", "fetched_at")},
-                                  source=p["source"], job_id=p["id"].split(":", 1)[1], url=p["url"], title=p["title"], company=p["company"])
-                   for p in prev if p["id"] not in raw and p["source"] not in ran_ok and not p.get("fixture")]
-        for c, p in zip(carried, [p for p in prev if p["id"] not in raw and p["source"] not in ran_ok and not p.get("fixture")]):
-            c["fetched_at"] = p.get("fetched_at"); c["carried_over"] = True
+        carried = []
+        for p in prev:
+            if p["id"] in raw or p["source"] in ran_ok or p.get("fixture"):
+                continue
+            c = {k: p.get(k) for k in schema.RAW_FIELDS}      # raw fields only: every check is run again today
+            c["description"] = c.get("description") or ""; c["carried_over"] = True
+            carried.append(c)
         jobs += carried
         if carried: _log(f"{len(carried)} postings carried over from boards not read this run")
 
@@ -114,7 +116,7 @@ def run(ctx=None, only=None, build_batch=True):
         prio = {k: b.get("priority", 99) for k, b in ctx.rules["boards"].items()}
         ledger = (schema.read_json(ctx.data / schema.LEDGER_FILE, {}) or {}).get("openings", {})
         seen = set()
-        for j in sorted([j for j in alive if not _failed(j)], key=lambda j: (_n_unknown(j), prio.get(j["source"], 99), -(len(j.get("description") or "")))):
+        for j in sorted([j for j in alive if not _failed(j)], key=lambda j: (any(c["status"] == "review" for c in j["checks"]), _n_unknown(j), prio.get(j["source"], 99), -(len(j.get("description") or "")))):
             rules.check_duplicate(j, seen, ledger)
         for j in jobs:
             rules.finalize(j)
