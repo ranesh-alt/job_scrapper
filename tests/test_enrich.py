@@ -102,7 +102,95 @@ EXTRA_EDUCATION = [
 ]
 
 
+REVIEW_EDUCATION = [
+    # EDU-1: the company blurb, client lists and team descriptions are not the candidate's requirements
+    ("LogIQids is an IIT-IIM alumni-led EdTech company. Requirements: Bachelor's degree required.", "bachelors_only"),
+    ("About Masters India: Masters India is a leading GST Suvidha Provider. Requirements: Bachelor's degree in any discipline.", "bachelors_only"),
+    ("Masters' Union is a business school in Gurugram. Qualification: Any graduate with 2 years of sales experience.", "bachelors_only"),
+    ("Our clients include IIM Bangalore and ISB. Requirements: Bachelor's degree.", "bachelors_only"),
+    ("Incubated at IIM Bangalore's NSRCEL, we build software for kirana stores. Qualification: Graduate in any stream.", "bachelors_only"),
+    ("About us\nWe are a team of IIM and ISB alumni building for Bharat.\nOur investors include Peak XV.\n\nRequirements\nBachelor's degree in any field.", "bachelors_only"),
+    ("About the company\nFounded by XLRI alumni in 2021.\nAbout the role\nMBA from a Tier 1 institute preferred.", "masters_preferred"),
+    ("Masters India is a leading Indian technology and business solutions company focused on automating tax.", "not_stated"),
+    ("Escholars provides online classes for CA foundation, Class 12, B.Com, BBA and CMA foundation at concessional prices.", "not_stated"),
+    ("Over the years, we have facilitated admissions for various academic pursuits including undergraduate, postgraduate, IT, engineering and medicine.", "not_stated"),
+    ("In the USA, We have a registered company in the same name of Revenue Masters Billing Solutions.", "not_stated"),
+    ("Why join us: work with a leadership team of IIM alumni and get a sponsored executive MBA.", "not_stated"),
+    # EDU-2 / J-11: a degree named only to say it is not asked, and Naukri's form block
+    ("Any graduate. MBA not required.", "bachelors_only"),
+    ("Bachelor's degree required. No MBA needed.", "bachelors_only"),
+    ("Bachelor's degree. We do not need an MBA for this role.", "bachelors_only"),
+    ("Graduation is a must; a Master's degree is not mandatory.", "bachelors_only"),
+    ("An MBA is not required, though it is a plus.", "masters_preferred"),
+    ("UG: Any Graduate PG: Post Graduation Not Required", "not_stated"),
+    ("UG: Any Graduate PG: Any Postgraduate", "not_stated"),
+    ("Education\nUG: Any Graduate\nPG: Any Postgraduate\nDoctorate: Doctorate Not Required", "not_stated"),
+    ("UG: B.Tech/B.E. in Any Specialization PG: Any Postgraduate", "not_stated"),
+    ("UG: B.Tech/B.E. in Any Specialization PG: Post Graduation Not Required", "bachelors_only"),
+    ("Role: Program Manager\nUG: Any Graduate\nPG: MBA/PGDM in Any Specialization", "masters_required"),
+    ("UG: Any Graduate PG: Any Postgraduate\nMBA from a Tier 1 institute preferred.", "masters_preferred"),
+    ("We need a hustler. Bachelor's degree in any field is required.\nEducation\nUG: Any Graduate\nPG: Post Graduation Not Required", "bachelors_only"),
+    ("Own the roadmap.\nUG: Any Graduate\nPG: Any Postgraduate\nKey Skills: product strategy, SQL", "not_stated"),
+    # EDU-3: bachelor's-only statements written with graduate / undergrad
+    ("Engineering graduate from a top college.", "bachelors_only"),
+    ("Graduate from Tier 1 college (IIT/BITS/SRCC/Stephens).", "bachelors_only"),
+    ("Undergrad from a Tier-1 institute.", "bachelors_only"),
+    ("B.Tech from IIT.", "bachelors_only"),
+    ("BS/MS in Computer Science or related field.", "masters_preferred"),
+    ("BE/BTech from a premier engineering college.", "bachelors_only"),
+    ("A degree from a leading institution in engineering, business or economics (an MBA from a top programme is a plus).", "masters_preferred"),
+    # EDU-4: ordinary English
+    ("You will own the graduation of features from beta to GA.", "not_stated"),
+    ("Drive pilots to graduation and scale them across cities.", "not_stated"),
+    ("A high degree in ownership and bias for action.", "not_stated"),
+    ("Help customers graduate to the enterprise plan.", "not_stated"),
+    ("You will master the art of selling and run a masterclass for the team.", "not_stated"),
+    ("Own master data and work with our Scrum Master.", "not_stated"),
+    ("Lead our Graduate Trainee programme.", "not_stated"),
+    # EDU-5
+    ("Tier-1 MBA (2022-2024 batch).", "masters_required"),
+    ("PG Diploma in Management.", "masters_required"),
+    ("Strong PGP encryption knowledge.", "not_stated"),
+    ("Bachelor's degree required. Prior experience managing MBA graduates is a plus.", "bachelors_only"),
+    ("We hire MBA graduates from top schools.", "masters_required"),
+]
+
+
 class EducationTests(Base):
+    def test_reviewer_cases(self):
+        for jd, want in REVIEW_EDUCATION:
+            with self.subTest(jd=jd):
+                r = education.assess(jd, True, RULES)
+                self.assertEqual(r["outcome"], want, r["evidence"])
+
+    def test_company_name_marks_the_blurb(self):
+        jd = "Zinka runs India's largest trucking platform with a team from IIM Calcutta.\nBachelor's degree in any stream."
+        self.assertEqual(education.assess(jd, True, RULES, company="Zinka Logistics Solutions")["outcome"], "bachelors_only")
+        j = self.job("Zinka Logistics Solutions", description=jd, description_complete=True)
+        enrich.run([j], self.ctx)
+        self.assertEqual((j["education"]["outcome"], schema.status_of(j, "education")), ("bachelors_only", "fail"))
+        # a requirement that starts with the employer's name still counts
+        self.assertEqual(education.assess("Zinka requires an MBA from a Tier 1 institute.", True, RULES, company="Zinka")["outcome"], "masters_required")
+
+    def test_naukri_block_parsing(self):
+        m_rx = education._compile(RULES["education"]["masters_terms"], education.EXTRA_MASTERS)
+        rest, verdict, ev = education.naukri_block("Sell things.\nUG: Any Graduate\nPG: Any Postgraduate\nDoctorate: Doctorate Not Required\nKey Skills: sales", m_rx)
+        self.assertEqual((verdict, ev), (None, "UG: Any Graduate PG: Any Postgraduate Doctorate: Doctorate Not Required"))
+        self.assertNotIn("Postgraduate", rest)
+        self.assertIn("Key Skills: sales", rest)
+        self.assertEqual(education.naukri_block("UG: BBA in Management PG: MBA/PGDM in Marketing", m_rx)[1], "masters")
+        self.assertEqual(education.naukri_block("UG: B.Com in Commerce PG: Post Graduation Not Required", m_rx)[1], "bachelors")
+        self.assertEqual(education.naukri_block("Stage: PG: 13 film review required", m_rx)[1], None)       # not the form
+        r = education.assess("UG: Any Graduate PG: MBA/PGDM in Any Specialization", False, RULES)         # a master's term in a partial JD still counts
+        self.assertEqual((r["outcome"], r["evidence"]), ("masters_required", "UG: Any Graduate PG: MBA/PGDM in Any Specialization"))
+        self.assertEqual(education.assess("UG: Any Graduate PG: Any Postgraduate", False, RULES)["outcome"], "not_checked")
+
+    def test_extra_spellings_can_come_from_rules(self):
+        rules = json.loads(json.dumps(RULES)); rules["education"]["bachelors_patterns"] = []; rules["education"]["masters_patterns"] = []
+        self.assertEqual(education.assess("Undergrad from a Tier-1 institute.", True, rules)["outcome"], "not_stated")
+        self.assertEqual(education.assess("PG Diploma in Management.", True, rules)["outcome"], "not_stated")
+        self.assertEqual(education.assess("MBA preferred.", True, rules)["outcome"], "masters_preferred")
+
     def test_golden_cases(self):
         self.assertGreaterEqual(len(CASES["education"]), 14)
         for c in CASES["education"]:
@@ -145,6 +233,7 @@ class EducationTests(Base):
         rules = json.loads(json.dumps(RULES))
         rules["education"]["masters_terms"] = ["CFA"]
         self.assertEqual(education.assess("MBA required.", True, rules)["outcome"], "not_stated")
+        self.assertEqual(education.assess("PG Diploma required.", True, rules)["outcome"], "masters_required")      # the built-in extra spellings stay until rules replace them
         self.assertEqual(education.assess("CFA required.", True, rules)["outcome"], "masters_required")
 
     def test_empty_and_none(self):
@@ -159,14 +248,47 @@ class NameTests(Base):
         for name, want in [("Amazon", "Amazon"), ("Amazon Web Services (AWS)", "Amazon"), ("Tata Consultancy Services", "Tata"), ("HDFC Bank", "HDFC"),
                            ("HDFC Bank Limited", "HDFC"), ("IndiGo (InterGlobe Aviation)", "IndiGo"), ("Infosys Limited", "Infosys"), ("Kotak Mahindra Bank", "Kotak"),
                            ("L&T Technology Services", "L&T"), ("Larsen and Toubro", "Larsen & Toubro"), ("EY", "EY"), ("SAP Labs India", "SAP"),
-                           ("Reliance Retail", "Reliance"), ("Air India Limited", "Air India"), ("Adani Green Energy Ltd.", "Adani"), ("Capgemini Engineering", "Capgemini"),
+                           ("Reliance Retail", "Reliance"), ("Air India Limited", "Air India"), ("Adani Green Energy Ltd.", "Adani"), ("Capgemini Engineering", "Capgemini Engineering"),
                            ("Mahindra and Mahindra Limited [Automotive and Farm Equipment Business]", "Mahindra"), ("Walmart Global Tech India", "Walmart"), ("Google India Pvt. Ltd.", "Google"), ("The Bajaj Group", "Bajaj")]:
             with self.subTest(name=name):
                 self.assertEqual(names.on_list(name, legacy, RULES), want)
-        for name in ["Citizen Labs", "Hero Vired", "Targetbay", "Olatech Labs", "Metabase", "Visage AI", "Vian Labs", "Applegate", "Tata 1mg", "Hero Electronix Vired",
+                self.assertEqual(names.classify(name, RULES)[0], want)
+        for name in ["Citizen Labs", "Hero Vired", "Targetbay", "Olatech Labs", "Metabase", "Visage AI", "Vian Labs", "Applegate", "Hero Electronix Vired",
                      "Air Technologies", "Intellect Design", "Bainbridge", "Acme Labs", "Unknown Startup", "Old Mills Pvt Ltd", "Jiofy", "Eyewear Labs", "Uberall"]:
             with self.subTest(name=name):
                 self.assertIsNone(names.on_list(name, legacy, RULES))
+                self.assertIsNone(names.classify(name, RULES)[0])
+
+    def test_subsidiaries_and_units_match_the_legacy_list(self):       # CMP-1: the reviewer's cases, plus the integrator's
+        for name, want in [("Syneos Health Commercial Solutions", "Syneos Health"), ("Reliance Jio Infocomm Pvt Ltd", "Reliance Jio"), ("Adani Ports and SEZ", "Adani Ports"),
+                           ("KPMG Assurance and Consulting Services LLP", "KPMG"), ("JSW MG Motor India Pvt Ltd", "JSW"), ("Godrej Agrovet", "Godrej"),
+                           ("Bosch Power Tools", "Bosch"), ("JPMorgan Chase & Co.", "JPMorgan Chase"), ("HCLTech", "HCLTech"), ("Citibank", "Citibank"),
+                           ("Citibank N.A.", "Citibank"), ("Bharti Airtel", "Bharti Airtel"), ("Tata Elxsi", "Tata"), ("ICICI Lombard", "ICICI"), ("HDFC ERGO", "HDFC"),
+                           ("Bank of America Continuum India", "Bank of America"), ("J.P. Morgan Services India", "JPMorgan"), ("Nestlé India", "Nestle"),
+                           ("TÜV SÜD South Asia", "TÜV SÜD"), ("Tata 1mg", "Tata"), ("Hero MotoCorp", "Hero"), ("Titan Company Limited", "Titan"),
+                           ("Meta Platforms", "Meta"), ("Vi (Vodafone Idea)", "Vodafone Idea"), ("Shell India Markets Private Limited", "Shell")]:
+            with self.subTest(name=name):
+                self.assertEqual(names.classify(name, RULES)[0], want)
+                p = company.profile(self.job(name, hints={"headcount": 40}), self.ctx)        # a small scraped head count never rescues it
+                self.assertTrue(p["legacy_or_mnc"])
+                self.assertEqual(company.assess(p, RULES)[0], "fail")
+        # ... without breaking the traps: an entry that is an ordinary word, or one or two letters, still needs generic words after it
+        for name in ["Hero Vired", "Hero Electronix Vired", "Apple Leisure Group", "Intel 471", "Target Hunt Partners", "Maruti Techlabs", "LG Balakrishnan & Bros",
+                     "Meta Stack Labs", "Citi Fresh Foods Co", "Targetbay", "Uberall", "Jiofy", "Tataplay"]:
+            with self.subTest(name=name):
+                self.assertEqual(names.classify(name, RULES), (None, None))
+        # the strict rule (used for the scaled-startup list) is unchanged: a foreign word after the entry is a different company
+        self.assertIsNone(names.on_list("Syneos Health Commercial Solutions", RULES["company"]["legacy_or_mnc"], RULES))
+        self.assertIsNone(names.on_list("Zomato Hyperpure Kitchens", RULES["company"]["scaled_startups"], RULES))
+
+    def test_more_specific_list_entry_wins(self):
+        rules = json.loads(json.dumps(RULES))
+        rules["company"]["scaled_startups"] = ["Tata 1mg", "Zomato"]; rules["company"]["legacy_or_mnc"] = ["Tata", "Zomato"]
+        self.assertEqual(names.classify("Tata 1mg", rules), (None, "Tata 1mg"))          # the longer entry
+        self.assertEqual(names.classify("Tata Steel", rules), ("Tata", None))
+        self.assertEqual(names.classify("Zomato", rules), ("Zomato", None))              # a tie goes to the MNC / legacy list
+        rules["company"]["strict_names"] = ["tata"]
+        self.assertEqual(names.classify("Tata Elxsi", rules), (None, None))              # strict names are read from rules when given
 
     def test_scaled_list_traps(self):
         scaled = RULES["company"]["scaled_startups"]
@@ -383,12 +505,68 @@ class CompanyTests(Base):
         # ... but the MNC list wins over everything
         self.assertEqual(company.assess(mk(name="Amazon", legacy_or_mnc=True, scaled_startup=True, on_mesa_list=True, **hc), RULES)[0], "fail")
         # nothing verified
-        st, detail, notes = company.assess(mk(funding_stage="Series A", founded=2021, on_mesa_list=True), RULES)
+        st, detail, notes = company.assess(mk(funding_stage="Series A", funding_source="Tracxn", founded=2021, on_mesa_list=True), RULES)
         self.assertEqual((st, notes), ("unknown", ["Headcount not verified", "On Mesa list"]))
-        self.assertIn("Series A", detail)
+        self.assertEqual(detail, "Headcount not verified: no employee count for Acme Labs on LinkedIn, Tracxn, AmbitionBox or Wellfound. "
+                                 "Known: founded 2021, funding stage Series A per Tracxn, on Mesa's company list.")
         # a bucket that straddles the cap proves nothing
         st, detail, notes = company.assess(mk(headcount_band="501-5,000", headcount_source="Naukri"), RULES)
         self.assertEqual((st, notes), ("unknown", ["Headcount not verified"]))
+
+    def test_zero_headcount_is_not_a_size(self):                   # CMP-3
+        p = dict.fromkeys(company.PROFILE_KEYS); p.update(name="Acme Labs", headcount=0, headcount_source="LinkedIn")
+        st, detail, notes = company.assess(p, RULES)
+        self.assertEqual(st, "unknown")
+        self.assertNotIn("0 employees", detail)
+        self.put("tx", {"acme": {"name": "Acme Labs", "url": "u", "stage": "Seed", "employees": 0}})
+        self.assertIsNone(company.profile(self.job("Acme Labs"), self.ctx)["headcount"])
+
+    def test_wellfound_bucket_near_the_cap_does_not_verify_on_its_own(self):
+        mk = lambda **kw: dict(dict.fromkeys(company.PROFILE_KEYS), **dict(dict(name="Kidde Units", on_mesa_list=False, scaled_startup=False, legacy_or_mnc=False), **kw))
+        st, detail, notes = company.assess(mk(headcount_band="501-1,000", headcount_source="Wellfound"), RULES)
+        self.assertEqual((st, notes), ("unknown", ["Headcount not verified"]))
+        self.assertIn("Wellfound lists 501-1,000 employees, a size the company declared itself", detail)
+        # smaller buckets, counted sources, and Mesa's own list still pass
+        self.assertEqual(company.assess(mk(headcount_band="201-500", headcount_source="Wellfound"), RULES)[0], "pass")
+        self.assertEqual(company.assess(mk(headcount_band="501-1,000", headcount_source="AmbitionBox"), RULES)[0], "pass")
+        self.assertEqual(company.assess(mk(headcount=800, headcount_band="501-1,000", headcount_source="LinkedIn"), RULES)[0], "pass")
+        self.assertEqual(company.assess(mk(headcount_band="501-1,000", headcount_source="Wellfound", on_mesa_list=True), RULES)[0], "pass")
+        rules = json.loads(json.dumps(RULES)); rules["company"]["self_declared_unverified_from"] = 201
+        self.assertEqual(company.assess(mk(headcount_band="201-500", headcount_source="Wellfound"), rules)[0], "unknown")
+        # end to end from a cache record: a unit of a big group that is not on any list
+        self.put("wf", {"kiddeunits": {"name": "Kidde Units", "slug": "kidde-units", "pitch": "Fire safety", "size": "SIZE_501_1000", "url": "https://wellfound.com/company/kidde-units"}})
+        j = self.job("Kidde Units", description="Kidde Units is hiring. MBA preferred.", description_complete=True)
+        enrich.run([j], self.ctx)
+        self.assertEqual(schema.status_of(j, "company"), "unknown")
+
+    def test_scaled_startup_detail_does_not_quote_a_self_declared_size(self):      # CMP-2
+        self.put("wf", {"cred": {"name": "CRED", "slug": "cred", "pitch": "Rewards", "size": "SIZE_1_10"}})
+        st, detail, _ = company.assess(company.profile(self.job("CRED"), self.ctx), RULES)
+        self.assertEqual((st, detail), ("pass", "CRED is on the scaled-startup list, which is kept at any size."))
+        st, detail, _ = company.assess(company.profile(self.job("CRED", hints={"headcount": 1200}), self.ctx), RULES)
+        self.assertEqual(detail, "CRED is on the scaled-startup list, which is kept at any size (1,200 employees per LinkedIn).")
+
+    def test_unknown_detail_says_what_was_tried(self):
+        li_url = "https://www.linkedin.com/company/acme-labs"
+        self.put("ab", {"acme": {"miss": True, "checked": "2026-12-18"}})
+        self.put("wf", {"acme": {"name": "Acme Labs", "slug": "acme-labs", "pitch": "Rockets", "size": None, "website": "https://acme.test"}})
+        self.put("txu", {"Acme Labs": ["https://tracxn.com/d/companies/acme/__1"]})
+        j = self.job("Acme Labs", company_url=li_url + "?trk=x", description="Acme Labs is hiring. MBA preferred.", description_complete=True)
+        trail = company.lookup_trail(j, self.ctx)
+        self.assertEqual(trail, f"LinkedIn: {li_url} not read yet; Tracxn: address known (https://tracxn.com/d/companies/acme/__1), not read yet; "
+                                "AmbitionBox: no page found for this name (checked 2026-12-18); Wellfound: page read, no employee count on it")
+        enrich.run([j], self.ctx)
+        detail = next(c for c in j["checks"] if c["id"] == "company")["detail"]
+        self.assertTrue(detail.startswith("Headcount not verified: no employee count for Acme Labs on LinkedIn, Tracxn, AmbitionBox or Wellfound."))
+        self.assertIn("Known: website https://acme.test.", detail)
+        self.assertIn("Tried: " + trail, detail)
+        # nothing known at all, and a site in cooldown is named
+        schema.write_json(self.tmp / "blocks.json", {"linkedin": {"at": "2026-12-19T10:00:00+05:30", "reason": "HTTP 429", "until": "2099-01-01T00:00:00+05:30"}})
+        t2 = company.lookup_trail(self.job("Nobody Knows", company_url="https://www.linkedin.com/company/nobody"), self.ctx)
+        self.assertIn("LinkedIn: https://www.linkedin.com/company/nobody not read yet (linkedin is left alone until 01 Jan 00:00 after: HTTP 429)", t2)
+        self.assertIn("Tracxn: no page address found yet", t2)
+        self.assertIn("AmbitionBox: not looked up yet", t2)
+        self.assertIn("LinkedIn: no company page address known", company.lookup_trail(self.job("Nobody Knows", source="naukri"), self.ctx))
 
     def test_cap_and_year_come_from_rules(self):
         rules = json.loads(json.dumps(RULES)); rules["company"]["max_headcount"] = 200; rules["company"]["min_founded_year"] = 2010
@@ -506,32 +684,104 @@ class AgencyTests(Base):
                     self.assertIn(s["id"], ("name", "industry", "jd", "many_roles", "website"))
                     self.assertIn(s["detail"], r["detail"])        # the detail lists every signal in plain words
 
-    def test_name_terms_are_whole_words(self):
-        for name, hit in [("ABC Consultants", True), ("Michael Page Executive Search", True), ("Xpheno HR Solutions", True), ("Talent500", False), ("Talentedge", False),
-                          ("Searchlight Health", False), ("Research Labs", False), ("Placementor", False), ("Global Talent Partners", True), ("Elastic Search Co", True),
-                          ("Consultancy.io", True), ("Acme Labs", False)]:
+    def test_name_terms_match_at_the_start_of_a_word(self):          # AGN-1, rules.agency.name_match = word_start
+        self.assertEqual(RULES["agency"]["name_match"], "word_start")
+        for name, hit in [("ABC Consultants", True), ("Michael Page Executive Search", True), ("Xpheno HR Solutions", True), ("Global Talent Partners", True),
+                          ("ManpowerGroup India", True), ("TalentXO", True), ("Talentiser", True), ("talentumHR", True), ("Recruitmenturway", True),
+                          ("Searchnet India", True), ("Talent500", True), ("Searchlight Health", True), ("SoTalent", True), ("Talentgigs", True),
+                          ("Career Path HR Solution", False), ("Unsearchable Labs", False), ("Research Labs", False), ("Acme Labs", False),
+                          ("Insearch of Flavours", False), ("Stalentis", False), ("Replacement Parts Co", False)]:
             self.assertEqual(bool(agency.name_signal(name, RULES)), hit, name)
+        self.assertEqual(agency.name_signal("TalentXO", RULES)["detail"], "company name contains 'Talent'")
+
+    def test_name_match_mode_comes_from_rules(self):
+        whole = json.loads(json.dumps(RULES)); whole["agency"]["name_match"] = "whole_word"
+        anywhere = json.loads(json.dumps(RULES)); anywhere["agency"]["name_match"] = "contains"
+        self.assertIsNone(agency.name_signal("TalentXO", whole))
+        self.assertTrue(agency.name_signal("Global Talent Partners", whole))
+        self.assertIsNone(agency.name_signal("Unsearchable Labs", RULES))
+        self.assertTrue(agency.name_signal("Unsearchable Labs", anywhere))
+
+    def test_no_jd_no_industry_is_unknown_not_pass(self):            # AGN-2
+        j = self.job("Zzyzx Unknown Co", description="", description_complete=False)
+        r = agency.assess(j, company.profile(j, self.ctx), self.ctx)
+        self.assertEqual((r["status"], r["signals"]), ("unknown", []))
+        self.assertIn("no JD text and no industry", r["detail"])
+        # ... but either a JD or an industry is enough to say 'no signals'
+        j2 = self.job("Zzyzx Unknown Co", description="Zzyzx is hiring a PM.", description_complete=True)
+        self.assertEqual(agency.assess(j2, company.profile(j2, self.ctx), self.ctx)["status"], "pass")
+        p = company.profile(j, self.ctx); p["industry"] = "Software Development"
+        self.assertEqual(agency.assess(j, p, self.ctx)["status"], "pass")
+        # a readable website settles it when nothing else can be read
+        ctx = self.make_ctx(live=True)
+        p = company.profile(j, ctx); p["website"] = "https://zzyzx.test"
+        with mock.patch.object(pages, "http_get", side_effect=lambda url, timeout=30: (200, url, fx("website_product.html"))):
+            r = agency.assess(j, p, ctx)
+        self.assertEqual((r["status"], r["website_checked"], r["website_sells_hiring"]), ("pass", True, False))
+        p["website"] = "https://zzyzx-hr.test"
+        with mock.patch.object(pages, "http_get", side_effect=lambda url, timeout=30: (200, url, fx("website_agency.html"))):
+            r = agency.assess(j, p, ctx)
+        self.assertEqual((r["status"], [x["id"] for x in r["signals"]]), ("review", ["website"]))
+
+    def test_jd_phrases_come_from_rules(self):                       # J-9
+        for jd, phrase in [("This role is for one of the Weekday's clients.", "for one of the"), ("This role is with one of Weekday’s clients", "weekday's clients"),
+                           ("Our client is a Series B fintech.", "our client"), ("The client is a listed NBFC.", "client is a"), ("A client of ours needs a PM.", "client of ours"),
+                           ("Role with a client company in Pune.", "client company"), ("Role with one of our clients in Pune.", "one of our clients")]:
+            got = agency.jd_signal(self.job("Acme Labs", description=jd, description_complete=True), RULES)
+            self.assertIsNotNone(got, jd)
+            self.assertIn(phrase, RULES["agency"]["jd_phrases"])
+            self.assertEqual(got["detail"], f"the JD says '{phrase}'", jd)
+        rules = json.loads(json.dumps(RULES)); rules["agency"]["jd_phrases"] = ["mystery employer"]
+        self.assertIsNone(agency.jd_signal(self.job("Acme Labs", description="Our client is a fintech.", description_complete=True), rules))
+        self.assertTrue(agency.jd_signal(self.job("Acme Labs", description="A mystery employer needs a PM.", description_complete=True), rules))
+
+    def test_confidential_about_pay_or_information_is_not_a_signal(self):      # AGN-3
+        for jd in ("Salary: Confidential (based on experience)", "You will handle confidential information.", "CTC - confidential", "Maintain strictly confidential records."):
+            self.assertIsNone(agency.jd_signal(self.job("Acme Labs", description="Acme Labs. " + jd, description_complete=True), RULES), jd)
+        for jd in ("Company: Confidential. A leading unicorn is hiring.", "Confidential search for a CXO.", "Client name is confidential."):
+            self.assertIsNotNone(agency.jd_signal(self.job("Acme Labs", description=jd, description_complete=True), RULES), jd)
+
+    def test_placeholder_employer_name_is_a_signal(self):
+        for name in ("Confidential", "Stealth Startup", "Hiring for Important Client"):
+            got = agency.jd_signal(self.job(name, description="", description_complete=False), RULES)
+            self.assertEqual(got["id"], "jd", name)
+            self.assertIn("not named", got["detail"])
+        self.assertIsNone(agency.jd_signal(self.job("ClientEarth Labs", description="", description_complete=False), RULES))
 
     def test_jd_that_never_names_the_company(self):
-        long_jd = "We are a fast-growing fintech hiring a Program Manager to run lending operations across India. " * 3
+        self.assertEqual(RULES["agency"].get("min_jd_chars_for_name_signal", agency.DEFAULT_MIN_JD_CHARS), 600)
+        para = "We are a fast-growing fintech hiring a Program Manager to run lending operations across India. "
+        long_jd = para * 8                                      # 760 characters after whitespace is normalised
         j = self.job("Zinka Logistics Solutions", description=long_jd, description_complete=True)
-        self.assertEqual(agency.jd_signal(j, RULES), {"id": "jd", "detail": "the JD never names the company"})
+        got = agency.jd_signal(j, RULES)
+        self.assertEqual((got["id"], got["detail"]), ("jd", "the JD (760 characters) never names the company"))
         j["description_complete"] = False                       # a partial JD cannot prove that
         self.assertIsNone(agency.jd_signal(j, RULES))
-        for jd in ("At Zinka we move freight.", "Join ZINKA's strategy team.", "zinkalogistics.com is hiring."):
-            self.assertIsNone(agency.jd_signal(self.job("Zinka Logistics Solutions", description=jd, description_complete=True), RULES), jd)
-        j = self.job("Leucine - AI for Pharma", description="Leucine is building the AI layer for pharma manufacturing.", description_complete=True)
-        self.assertIsNone(agency.jd_signal(j, RULES))
-        j = self.job("Acme Labs", description="We sell rockets. Learn more at getrockets.com.", description_complete=True, hints={"website": "https://www.getrockets.com"})
+        # the integrator's case: a short JD that simply does not repeat the name is not a signal
+        short = self.job("Zinka Logistics Solutions", description=para * 3, description_complete=True)
+        self.assertLess(len(para * 3), 600)
+        self.assertIsNone(agency.jd_signal(short, RULES))
+        r = agency.assess(short, company.profile(short, self.ctx), self.ctx)
+        self.assertEqual((r["status"], r["signals"]), ("pass", []))
+        # the threshold is read from rules
+        rules = json.loads(json.dumps(RULES)); rules["agency"]["min_jd_chars_for_name_signal"] = 100
+        self.assertIsNotNone(agency.jd_signal(short, rules))
+        # every normalised form of the name counts as naming it
+        for jd in ("At Zinka we move freight.", "Join ZINKA's strategy team.", "zinkalogistics.com is hiring.", "ZinkaLogistics is hiring."):
+            self.assertIsNone(agency.jd_signal(self.job("Zinka Logistics Solutions", description=jd + " " + long_jd, description_complete=True), RULES), jd)
+        for name, jd in [("Leucine - AI for Pharma", "Leucine is building the AI layer for pharma manufacturing."), ("Infra.Market", "About InfraMarket: we sell cement."),
+                         ("Cult.fit", "At cultfit you will own growth."), ("Physics Wallah Pvt Ltd", "PhysicsWallah (PW) is India's largest edtech."),
+                         ("Tata Consultancy Services", "TCS is hiring a Program Manager in Pune."), ("The Souled Store Private Limited", "the souled store sells merch.")]:
+            self.assertIsNone(agency.jd_signal(self.job(name, description=jd + " " + long_jd, description_complete=True), RULES), name)
+        j = self.job("Acme Labs", description="We sell rockets. Learn more at getrockets.com. " + long_jd, description_complete=True, hints={"website": "https://www.getrockets.com"})
         self.assertIsNone(agency.jd_signal(j, RULES))           # named through its website
         self.assertIsNone(agency.jd_signal(self.job("Acme Labs", description="", description_complete=True), RULES))
-        j = self.job("Tata Consultancy Services", description="TCS is hiring a Program Manager in Pune.", description_complete=True)
-        self.assertIsNone(agency.jd_signal(j, RULES))           # named by its initials
 
     def test_many_roles_signal(self):
         mk = lambda **h: self.job("Acme Labs", source="cutshort", hints=h)
         self.assertEqual(agency.many_roles_signal(mk(hiring_for_client=True), RULES)["id"], "many_roles")
         self.assertEqual(agency.jd_signal(self.job("Acme Labs", source="iimjobs", hints={"confidential": True}), RULES)["id"], "jd")
+        self.assertTrue(agency.industry_signal({"industry": "Staffing & Recruiting"}, RULES))        # AGN-4
         self.assertIsNone(agency.many_roles_signal(mk(hiring_for_client=False, open_roles=3), RULES))
         self.assertIsNone(agency.many_roles_signal(mk(open_roles=40), RULES))        # a count alone is not 'unrelated'
         roles = [{"title": f"Role {i}", "location": c, "industry": "Fintech"} for i, c in enumerate(["Pune", "Mumbai", "Delhi", "Hyderabad", "Kochi"] * 3)]
@@ -647,7 +897,8 @@ class LookupTests(Base):
         n = len(w.calls)
         stats = company.lookup(jobs, ctx)                               # second run: everything is cached
         self.assertEqual((len(w.calls), stats["lookups_made"]), (n, 0))
-        self.assertEqual(ctx.used("wellfound", "pages"), 1)
+        self.assertEqual((ctx.used("wellfound", "company_views"), ctx.used("wellfound", "pages")), (1, 0))      # its own budget, not the listing pages (R2 M5)
+        self.assertEqual(stats["errors"], [])
 
     def test_order_and_fallthrough(self):
         ctx = self.make_ctx(live=True)
@@ -685,6 +936,181 @@ class LookupTests(Base):
         self.assertEqual(stats["tracxn"]["stopped"], "blocked (HTTP 429)")
         self.assertFalse((self.tmp / "tracxn.json").exists())
 
+    def blocks_file(self):
+        return schema.read_json(self.tmp / "blocks.json", {})
+
+    def test_after_a_429_from_linkedin_nothing_more_is_sent_to_it(self):            # R2 H5
+        ctx = self.make_ctx(live=True)
+        ks = ["aaa", "bbb", "ccc", "ddd"]
+        for f in ("wf", "ab", "tx"):
+            self.put(f, {k: {"miss": True} for k in ks})
+        w = self.web({"https://www.linkedin.com/company/": (429, "")})
+        jobs = [self.job(k.capitalize(), company_url=f"https://www.linkedin.com/company/{k}") for k in ks]
+        stats = company.lookup(jobs, ctx)
+        li_calls = [u for u in w.calls if "linkedin.com" in u]
+        self.assertEqual(len(li_calls), 1)                              # the 429 itself; exactly zero after it
+        self.assertEqual(stats["linkedin"]["stopped"], "blocked (HTTP 429)")
+        self.assertFalse((self.tmp / "li_company.json").exists())      # a block is never recorded as 'not found'
+        entry = self.blocks_file()["linkedin"]
+        self.assertEqual(set(entry), {"at", "reason", "until"})
+        self.assertIn("429", entry["reason"])
+        from datetime import datetime
+        hours = (datetime.fromisoformat(entry["until"]) - datetime.fromisoformat(entry["at"])).total_seconds() / 3600
+        self.assertEqual(hours, RULES["pacing"]["block_cooldown_hours"])
+        self.assertTrue(any("linkedin: blocked (HTTP 429)" in e for e in stats["errors"]))
+        # the same run again, a brand-new Ctx (another process, another run), and enrich.run: still zero requests
+        for c in (ctx, self.make_ctx(live=True)):
+            stats = company.lookup(jobs, c)
+            self.assertEqual(len([u for u in w.calls if "linkedin.com" in u]), 1)
+            self.assertEqual(stats["linkedin"]["pages"], 0)
+            self.assertIn("not attempted: linkedin is left alone until", stats["linkedin"]["stopped"])
+            self.assertTrue(any("companies were not looked up there" in e for e in stats["errors"]))
+        for j in jobs:
+            j.update(description=f"{j['company']} is hiring. MBA preferred.", description_complete=True)
+        out = enrich.run(jobs, self.make_ctx(live=True))
+        self.assertEqual(len([u for u in w.calls if "linkedin.com" in u]), 1)
+        self.assertTrue(any(e.startswith("lookup: linkedin: not attempted") for e in out["errors"]), out["errors"])
+        detail = next(c for c in jobs[0]["checks"] if c["id"] == "company")["detail"]
+        self.assertIn("linkedin is left alone until", detail)             # the reviewer sees why the head count is missing
+
+    def test_a_block_recorded_by_a_board_stops_enrichment_before_the_first_request(self):   # R2 H5, the other direction
+        ctx = self.make_ctx(live=True)
+        self.put("wf", {"aaa": {"miss": True}}); self.put("ab", {"aaa": {"miss": True}}); self.put("tx", {"aaa": {"miss": True}})
+        schema.write_json(self.tmp / "blocks.json", {"linkedin": {"at": "2026-12-19T10:00:00+05:30", "reason": "HTTP 429 on the 3rd search", "until": "2099-01-01T00:00:00+05:30"}})
+        w = self.web({"https://www.linkedin.com/company/": (200, fx("linkedin_mudrex.html"))})
+        stats = company.lookup([self.job("Aaa", company_url="https://www.linkedin.com/company/aaa")], ctx)
+        self.assertEqual(w.calls, [])
+        self.assertIn("HTTP 429 on the 3rd search", stats["linkedin"]["stopped"])
+        # an expired block no longer stops anything
+        schema.write_json(self.tmp / "blocks.json", {"linkedin": {"at": "2020-01-01T00:00:00+05:30", "reason": "old", "until": "2020-01-01T12:00:00+05:30"}})
+        company.lookup([self.job("Aaa", company_url="https://www.linkedin.com/company/aaa")], self.make_ctx(live=True))
+        self.assertEqual(len(w.calls), 1)
+        # an unreadable block file means 'leave everything alone'
+        (self.tmp / "blocks.json").write_text("{not json", encoding="utf-8")
+        stats = company.lookup([self.job("Bbb", company_url="https://www.linkedin.com/company/bbb")], self.make_ctx(live=True))
+        self.assertEqual(len(w.calls), 1)
+        self.assertTrue(all((stats[s] or {}).get("pages", 0) == 0 for s in ("wellfound", "ambitionbox", "linkedin", "tracxn")))
+
+    def test_block_memory_works_without_the_shared_helper(self):
+        from mesa.enrich import blocks
+        ctx = self.make_ctx(live=True)
+        with mock.patch.object(blocks, "_common", return_value=None):          # as if mesa.sources.common had no block functions
+            self.assertIsNone(blocks.reason(ctx, "tracxn"))
+            blocks.record(ctx, "tracxn", "HTTP 429")
+            self.assertEqual(set(self.blocks_file()["tracxn"]), {"at", "reason", "until"})
+            self.assertIn("after: HTTP 429", blocks.reason(self.make_ctx(live=True), "tracxn"))
+            self.assertIsNone(blocks.reason(self.make_ctx(live=True), "linkedin"))
+
+    def test_walls_and_challenges_on_other_sites_are_recorded_too(self):
+        cases = [("wellfound", "https://wellfound.com/", (403, "")),
+                 ("ambitionbox", "https://www.ambitionbox.com/", (200, "<html><head><title>Just a moment...</title></head><body></body></html>")),
+                 ("linkedin", "https://www.linkedin.com/", (200, "<html><head><title>Sign Up | LinkedIn</title></head><body><form></form></body></html>")),
+                 ("tracxn", "https://tracxn.com/", (429, ""))]
+        for site, prefix, answer in cases:
+            with self.subTest(site=site):
+                shutil.rmtree(self.tmp); self.tmp.mkdir()
+                ctx = self.make_ctx(live=True)
+                self.put("txu", {"Aaa": ["https://tracxn.com/d/companies/aaa/__1"], "Bbb": ["https://tracxn.com/d/companies/bbb/__1"]})
+                for f in ("wf", "ab", "tx"):
+                    if f != {"wellfound": "wf", "ambitionbox": "ab", "tracxn": "tx"}.get(site):
+                        self.put(f, {"aaa": {"miss": True}, "bbb": {"miss": True}})
+                w = self.web({prefix: answer})
+                jobs = [self.job(n, company_url=f"https://www.linkedin.com/company/{n.lower()}") for n in ("Aaa", "Bbb")]
+                stats = company.lookup(jobs, ctx, search=False)
+                self.assertEqual(len([u for u in w.calls if u.startswith(prefix)]), 1, w.calls)
+                self.assertIn(site, self.blocks_file())
+                self.assertTrue(stats[site]["stopped"].startswith("blocked ("), stats[site])
+                self.assertEqual(stats[site]["found"] + stats[site]["not_found"], 0)
+
+    def test_duckduckgo_searches_are_budgeted_and_a_challenge_is_remembered(self):  # R2 M17
+        from mesa.enrich import blocks
+        ctx = self.make_ctx(live=True)
+        n = company.DEFAULT_SEARCHES_PER_RUN + 5
+        names_ = [f"Zq{chr(97 + i // 26)}{chr(97 + i % 26)}x Robotics" for i in range(n)]
+        self.put("wf", {names.key(x): {"miss": True} for x in names_}); self.put("ab", {names.key(x): {"miss": True} for x in names_})
+        w = self.web({"https://html.duckduckgo.com/": (200, "<html><body>No results.</body></html>")})
+        stats = company.lookup([self.job(x) for x in names_], ctx)
+        cap = ctx.limits("duckduckgo").get("max_searches_per_run", company.DEFAULT_SEARCHES_PER_RUN)
+        self.assertEqual(len(w.calls), cap)
+        self.assertEqual((stats["tracxn"]["searches"], ctx.used("duckduckgo", "searches")), (cap, cap))
+        self.assertEqual(stats["tracxn"]["search_stopped"], "search budget for this run is used up")
+        self.assertEqual(len(schema.read_json(self.tmp / "tracxn_urls.json")), cap)        # 'searched, nothing found' is remembered; the rest are left for later
+        # the limit is read from rules when the key exists
+        rules = json.loads(json.dumps(RULES)); rules["pacing"]["duckduckgo"] = {"max_searches_per_run": 2, "delay_seconds": [0, 0]}
+        shutil.rmtree(self.tmp); self.tmp.mkdir()
+        ctx2 = self.make_ctx(live=True); ctx2.rules = rules
+        self.put("wf", {names.key(x): {"miss": True} for x in names_}); self.put("ab", {names.key(x): {"miss": True} for x in names_})
+        w.calls.clear()
+        company.lookup([self.job(x) for x in names_], ctx2)
+        self.assertEqual(len(w.calls), 2)
+        # a bot challenge: one request, remembered, and the next run does not search at all
+        shutil.rmtree(self.tmp); self.tmp.mkdir()
+        ctx3 = self.make_ctx(live=True)
+        self.put("wf", {names.key(x): {"miss": True} for x in names_}); self.put("ab", {names.key(x): {"miss": True} for x in names_})
+        w.routes = {"https://html.duckduckgo.com/": (202, "<html>Unfortunately, bots use DuckDuckGo too. Please complete the following challenge</html>")}
+        w.calls.clear()
+        stats = company.lookup([self.job(x) for x in names_], ctx3)
+        self.assertEqual(len(w.calls), 1)
+        self.assertIn("duckduckgo", self.blocks_file())
+        self.assertTrue(any(e.startswith("duckduckgo: blocked") for e in stats["errors"]))
+        self.assertFalse((self.tmp / "tracxn_urls.json").exists())
+        stats = company.lookup([self.job(x) for x in names_], self.make_ctx(live=True))
+        self.assertEqual(len(w.calls), 1)
+        self.assertIn("not attempted: duckduckgo is left alone until", stats["tracxn"]["search_stopped"])
+
+    def test_every_lookup_failure_is_reported_and_one_bad_company_never_stops_the_rest(self):
+        ctx = self.make_ctx(live=True)
+        self.put("txu", {"Goodco": ["https://tracxn.com/d/companies/goodco/__1"], "Badco": ["https://tracxn.com/d/companies/badco/__1"]})
+        real = pages.parse_wellfound
+
+        def touchy(page, slug=None):
+            if slug and "badco" in slug:
+                raise ValueError("boom")
+            return real(page, slug)
+        self.web({"https://wellfound.com/company/badco": (200, "<html>x</html>"),
+                  "https://wellfound.com/company/goodco": (200, fx("wellfound_mudrex.html").replace("Mudrex", "Goodco").replace("mudrex", "goodco")),
+                  "https://www.ambitionbox.com/": (None, "URLError: timed out"),
+                  "https://tracxn.com/d/companies/badco": (500, ""),
+                  "https://tracxn.com/d/companies/goodco": (200, fx("tracxn_arth.html").replace("Arth", "Goodco"))})
+        jobs = [self.job("Badco", description="Badco is hiring. MBA preferred.", description_complete=True),
+                self.job("Goodco", description="Goodco is hiring. MBA preferred.", description_complete=True)]
+        with mock.patch.object(pages, "parse_wellfound", side_effect=touchy):
+            out = enrich.run(jobs, ctx)                                         # must not raise
+        errs = out["errors"]
+        self.assertTrue(any("wellfound: lookup failed for 'Badco' (ValueError: boom)" in e for e in errs), errs)
+        self.assertTrue(any("ambitionbox:" in e and "could not be read" in e and "nothing recorded" in e for e in errs), errs)
+        self.assertTrue(any("tracxn:" in e and "HTTP 500" in e for e in errs), errs)
+        self.assertTrue(all(e.startswith("lookup: ") for e in errs))
+        self.assertEqual(out["lookups"]["errors"], [e[len("lookup: "):] for e in errs])
+        # the good company was still looked up and both jobs have all three checks
+        self.assertEqual(jobs[1]["company_profile"]["funding_stage"], "Series A")
+        for j in jobs:
+            self.assertEqual([c["id"] for c in j["checks"]], ["education", "company", "agency"])
+        # failed requests are never stored as 'not found'
+        self.assertNotIn("badco", schema.read_json(self.tmp / "wf_company.json", {}))
+        self.assertFalse((self.tmp / "ab_company.json").exists())
+        self.assertNotIn("badco", schema.read_json(self.tmp / "tracxn.json", {}))
+
+    def test_run_survives_a_broken_profile_or_lookup(self):
+        ctx = self.make_ctx(live=True)
+        self.web({}, default=(404, ""))
+        j1 = self.job("Acme Labs", hints={"headcount": 50}, description="Acme Labs. MBA required.", description_complete=True)
+        j2 = self.job("Other Co", hints={"headcount": 60}, description="Other Co. MBA required.", description_complete=True)
+        real = company.profile
+
+        def flaky(job, c):
+            if job["company"] == "Acme Labs":
+                raise KeyError("bad record")
+            return real(job, c)
+        with mock.patch.object(company, "profile", side_effect=flaky):
+            out = enrich.run([j1, j2], ctx)
+        self.assertEqual((schema.status_of(j1, "company"), schema.status_of(j2, "company")), ("unknown", "pass"))
+        self.assertTrue(any("company" in e and "KeyError" in e for e in out["errors"]))
+        with mock.patch.object(company, "lookup", side_effect=RuntimeError("disk full")):
+            out = enrich.run([j2], ctx)
+        self.assertTrue(any(e.startswith("lookup stopped: RuntimeError: disk full") for e in out["errors"]))
+        self.assertEqual(schema.status_of(j2, "company"), "pass")
+
     def test_tracxn_budget_from_rules(self):
         ctx = self.make_ctx(live=True)
         cap = RULES["pacing"]["tracxn"]["max_pages_per_run"]
@@ -702,6 +1128,7 @@ class LookupTests(Base):
         w = self.web({"https://html.duckduckgo.com/": (200, "<html>Unfortunately, bots use DuckDuckGo too. Please complete the following challenge</html>")})
         stats = company.lookup([self.job("Acme Labs")], ctx)
         self.assertEqual((stats["tracxn"]["searches"], stats["tracxn"]["searches_failed"], stats["tracxn"]["pages"]), (1, 1, 0))
+        self.assertEqual(ctx.used("duckduckgo", "searches"), 1)
         self.assertFalse((self.tmp / "tracxn.json").exists())
         self.assertFalse((self.tmp / "tracxn_urls.json").exists())
 
@@ -776,14 +1203,14 @@ class RunTests(Base):
         self.assertTrue(schema.status_of(blank, "company") == "unknown" and next(c for c in blank["checks"] if c["id"] == "company")["detail"].startswith("Headcount not verified"))
         self.assertEqual(st(bach), ["fail", "pass", "pass"])
         self.assertEqual(st(agent), ["unknown", "pass", "fail"])       # partial JD, no master's term: education not checked
-        self.assertEqual(st(blank), ["unknown", "unknown", "pass"])
+        self.assertEqual(st(blank), ["unknown", "unknown", "unknown"])     # no JD, no industry, no website: nothing could be checked (AGN-2)
         self.assertEqual(blank.get("notes", []), [])                   # mesa.rules.finalize turns the unknown check's detail into the note
         self.assertEqual(blank["education"]["label"], "Not checked")
         self.assertEqual(st(mnc), ["pass", "fail", "review"])          # 'Consultancy' in the name is one signal; the site is not visited for a rejected job
         self.assertEqual(stats["jobs"], 5)
         self.assertEqual(stats["education"], {"masters_preferred": 1, "bachelors_only": 1, "masters_required": 1, "not_checked": 2})
         self.assertEqual(stats["company"], {"pass": 3, "unknown": 1, "fail": 1})
-        self.assertEqual(stats["agency"], {"pass": 3, "fail": 1, "review": 1})
+        self.assertEqual(stats["agency"], {"pass": 2, "fail": 1, "review": 1, "unknown": 1})
         self.assertEqual((stats["companies"], stats["headcount_found"], stats["lookups_made"], stats["cache_hits"], stats["errors"]), (4, 2, 0, 2, []))
         json.dumps(stats)
 

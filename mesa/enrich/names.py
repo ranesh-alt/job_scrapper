@@ -9,7 +9,7 @@ The word lists below are vocabulary for reading a company name (legal suffixes, 
 values: the lists a company is matched against live in rules.json. rules.company.name_suffixes / name_descriptors, when
 the integrator adds them, replace these defaults.
 """
-import re
+import re, unicodedata
 
 # legal form: never part of who the company is
 LEGAL_SUFFIXES = {"pvt", "private", "ltd", "limited", "llp", "llc", "inc", "incorporated", "corp", "corporation", "plc", "gmbh"}
@@ -24,6 +24,7 @@ DESCRIPTORS = {"technologies", "technology", "india", "global", "international",
                "development", "centre", "center", "internet", "marketplace", "chemicals", "projects", "housing", "home", "cement", "ports",
                "airlines", "airways", "aviation", "telecom", "labs", "lab", "research", "care", "auto", "automotive", "foods", "hotels",
                "hospitality", "realty", "properties", "logistics", "entertainment", "media", "pharma", "agro", "defence", "aerospace",
+               "capability", "delivery", "shared", "innovation", "hub", "gcc", "gds", "gic", "markets", "corporate", "regional",
                "engineering", "operations", "advertising", "electricity", "electricals", "solar", "green", "natural", "resources", "airport",
                "airports", "infrastructure", "tech", "card", "cards", "bpm", "semiconductor", "and", "of"}
 _V1_STRIP = r"\b(pvt|private|ltd|limited|technologies|technology|labs|ai|india|inc|llp|solutions|co)\b"
@@ -66,7 +67,9 @@ def keys(name):
 
 
 def tokens(name):
-    n = (name or "").lower().replace("’", "'").replace("&", " and ")
+    n = unicodedata.normalize("NFKD", name or "")
+    n = "".join(ch for ch in n if not unicodedata.combining(ch))       # Nestlé = Nestle, TÜV SÜD = TUV SUD
+    n = n.lower().replace("’", "'").replace("&", " and ").replace("+", " ")
     n = re.sub(r"(?<=[a-z0-9])\.(?=[a-z0-9])", "", n)          # cult.fit -> cultfit, infra.market -> inframarket
     n = re.sub(r"'s\b", "s", n)
     return re.findall(r"[a-z0-9]+", n)
@@ -89,41 +92,89 @@ def core(name, rules=None):
     return t
 
 
-def _entry_match(t, entries_tok, rules, depth=0):
-    """t = core tokens of a company name. Returns the index of the list entry it is, or None."""
-    desc = _descriptors(rules) | _suffixes(rules)
-    squashed = "".join(t)
-    for i, e in enumerate(entries_tok):
-        if not e:
-            continue
-        if t == e or (squashed == "".join(e) and len(squashed) >= 4):          # 'Cult Fit' = 'Cult.fit', 'Policy Bazaar' = 'PolicyBazaar'
-            return i
-        if len(t) > len(e) and t[:len(e)] == e:
-            rest = t[len(e):]
+# entries of the MNC / legacy list that are also ordinary words or common Indian business names: for these a following word must be a generic
+# one ("Hero MotoCorp" is Hero, "Hero Vired" is not; "Titan Company" is Titan, "Titan Capital" is not). rules.company.strict_names replaces it.
+COMMON_WORD_NAMES = {"hero", "target", "meta", "apple", "visa", "shell", "titan", "intel", "citi", "bain", "maruti", "linde", "max", "amex", "abbott"}
+
+
+def _strict_names(rules):
+    return set(w.lower() for w in (rules or {}).get("company", {}).get("strict_names", [])) or COMMON_WORD_NAMES
+
+
+def _covers(t, e, desc, loose, strict):
+    """Does the company whose core tokens are `t` carry the list entry `e`? -> 'exact' | 'unit' | 'prefix' | None.
+    exact : the same name ('Cult Fit' = 'Cult.fit').
+    unit  : the entry followed only by generic words ('HDFC Bank', 'Tata Consultancy Services').
+    prefix: the entry followed by other words ('Syneos Health Commercial Solutions', 'Reliance Jio Infocomm')."""
+    se = "".join(e)
+    for k in range(1, min(len(t), len(e) + 2) + 1):
+        head = t[:k]
+        if head == e or ("".join(head) == se and len(se) >= 4):          # 'JP Morgan Chase' = 'JPMorgan Chase', 'Physics Wallah' = 'PhysicsWallah'
+            rest = t[k:]
+            if not rest:
+                return "exact"
             if all(w in desc for w in rest):
-                return i
-            if depth == 0:                                   # 'Kotak Mahindra Bank' = Kotak + (Mahindra + bank); 'Mahindra and Mahindra'
-                inner = [w for w in rest if w not in desc]
-                if _entry_match(rest, entries_tok, rules, 1) is not None or (inner and _entry_match(inner, entries_tok, rules, 1) is not None):
-                    return i
+                return "unit"
+            if loose and len(se) > 2 and se not in strict:
+                return "prefix"
+            return "foreign"
     return None
 
 
-def on_list(name, entries, rules=None):
+def _entry_match(t, entries_tok, rules, depth=0, loose=False):
+    """t = core tokens of a company name. Returns the index of the list entry it is, or None. The most specific (longest) entry wins."""
+    desc = _descriptors(rules) | _suffixes(rules)
+    strict = _strict_names(rules)
+    best = None
+    for i, e in enumerate(entries_tok):
+        if not e:
+            continue
+        how = _covers(t, e, desc, loose, strict)
+        if how == "foreign" and depth == 0:                  # 'Kotak Mahindra Bank' = Kotak + (Mahindra + bank); 'Mahindra and Mahindra'
+            rest = t[len(e):] if t[:len(e)] == e else []
+            inner = [w for w in rest if w not in desc]
+            if rest and (_entry_match(rest, entries_tok, rules, 1) is not None or (inner and _entry_match(inner, entries_tok, rules, 1) is not None)):
+                how = "unit"
+        if how in ("exact", "unit", "prefix"):
+            score = (len("".join(e)), how == "exact")
+            if best is None or score > best[0]:
+                best = (score, i)
+    return best[1] if best else None
+
+
+def on_list(name, entries, rules=None, loose=False):
     """The list entry this company is, or None. Whole-name match at word boundaries: the name equals the entry, or starts with it and
     continues only with generic words. 'Ola' is not 'Olatech Labs', 'Hero' is not 'Hero Vired', 'Target' is not 'Targetbay';
-    'Amazon Web Services (AWS)' is Amazon, 'Tata Consultancy Services' is Tata, 'HDFC Bank' is HDFC."""
+    'Amazon Web Services (AWS)' is Amazon, 'Tata Consultancy Services' is Tata, 'HDFC Bank' is HDFC.
+    loose=True (used for the MNC / legacy list): a name that starts with an entry is that group's subsidiary or unit whatever follows
+    ('Syneos Health Commercial Solutions', 'Reliance Jio Infocomm', 'Bank of America Continuum India'), except for entries of one or two
+    letters and entries that are ordinary words (COMMON_WORD_NAMES), which keep the generic-words rule."""
     entries_tok = [core(e, rules) for e in entries]
+    best = None
     for v in variants(name):
         t = core(v, rules)
         if t and t[0] == "the" and len(t) > 1:
             t = t[1:]
         if not t:
             continue
-        i = _entry_match(t, entries_tok, rules)
-        if i is not None:
-            return entries[i]
-    return None
+        i = _entry_match(t, entries_tok, rules, loose=loose)
+        if i is not None and (best is None or len("".join(entries_tok[i])) > len("".join(entries_tok[best]))):
+            best = i
+    return entries[best] if best is not None else None
+
+
+def classify(name, rules):
+    """-> (legacy_or_mnc entry or None, scaled_startups entry or None). When a name matches both lists the more specific entry wins
+    (a tie goes to the MNC / legacy list, which nothing overrides)."""
+    co = rules["company"]
+    legacy = on_list(name, co["legacy_or_mnc"], rules, loose=True)
+    scaled = on_list(name, co["scaled_startups"], rules)
+    if legacy and scaled:
+        if len("".join(core(scaled, rules))) > len("".join(core(legacy, rules))):
+            legacy = None
+        else:
+            scaled = None
+    return legacy, scaled
 
 
 def _guard(s):
@@ -145,12 +196,14 @@ def same_company(wanted, found):
 
 def in_list(value, options):
     """The option a free-text field names, or None. Exact match, or the option as one item of a list such as LinkedIn's
-    'Staffing and Recruiting, Human Resources Services' ('Banking' is not found inside 'Investment Banking')."""
-    v = re.sub(r"\s+", " ", value or "").strip()
+    'Staffing and Recruiting, Human Resources Services' ('Banking' is not found inside 'Investment Banking'). '&' reads as 'and'."""
+    amp = lambda x: re.sub(r"\s*&\s*", " and ", x or "")
+    v = re.sub(r"\s+", " ", amp(value)).strip()
     if not v:
         return None
     for o in options:
-        if o.lower() == v.lower() or re.search(r"(?:^|[,;/|]\s*|\band\s+)%s(?:$|\s*[,;/|]|\s+and\b)" % re.escape(o), v, re.I):
+        oo = re.sub(r"\s+", " ", amp(o)).strip()
+        if oo.lower() == v.lower() or re.search(r"(?:^|[,;/|]\s*|\band\s+)%s(?:$|\s*[,;/|]|\s+and\b)" % re.escape(oo), v, re.I):
             return o
     return None
 

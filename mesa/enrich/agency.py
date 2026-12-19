@@ -14,20 +14,45 @@ from . import names, pages
 WEBSITE_CACHE = "company_website.json"        # {host: {"url","sells_hiring": True|False|None,"terms","where","title","checked"} | {"error","checked"}}
 
 
-def _phrase_rx(terms):
+DEFAULT_MIN_JD_CHARS = 600      # used when rules.agency.min_jd_chars_for_name_signal is absent
+PLACEHOLDER_NAME = re.compile(r"(?<![A-Za-z])(?:confidential|stealth|undisclosed|anonymous|clients?)(?![A-Za-z])", re.I)
+# 'confidential' about pay or information is not about who the employer is
+CONFIDENTIAL_NOT_BEFORE = re.compile(r"(?:salary|ctc|compensation|pay|package|stipend|remuneration|budget|strictly|highly|kept|keep|keeps|remain|remains|treated|maintain\w*|handle\w*|handling|sensitive(?:\s+(?:and|or|&))?)\W*(?:is\s+|are\s+|as\s+)?$", re.I)
+CONFIDENTIAL_NOT_AFTER = re.compile(r"^\W*(?:information|data|documents?|matters?|records?|files?|materials?|basis|nature|\(?based|and\s+sensitive|correspondence|issues?|details)", re.I)
+
+
+def _phrase_rx(terms, mode="whole_word"):
+    """whole_word: the term stands alone.  word_start: a word starts with it ('TalentXO', 'Searchnet'; not 'Unsearchable').
+    contains: anywhere."""
     terms = sorted(set(t for t in terms if t), key=len, reverse=True)
-    body = "|".join(re.escape(t).replace(r"\ ", r"[\s-]+") for t in terms)
-    return re.compile(r"(?<![A-Za-z0-9])(?:%s)(?![A-Za-z0-9])" % body, re.I) if terms else None
+    body = "|".join(re.escape(t).replace(r"\ ", r"[\s-]+").replace("'", "['’`]?") for t in terms)
+    if not terms:
+        return None
+    head = "" if mode == "contains" else r"(?<![A-Za-z0-9])"
+    tail = r"(?![A-Za-z0-9])" if mode == "whole_word" else ""
+    return re.compile(r"%s(?:%s)%s" % (head, body, tail), re.I)
 
 
 def _norm_text(s):
     return re.sub(r"\s+", " ", (s or "").replace("’", "'").replace("‘", "'"))
 
 
+def _name_words(company):
+    """The company name with camel-case humps opened up, so 'SoTalent' and 'ManpowerGroup' show the words inside them."""
+    n = _norm_text(company)
+    return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", n)
+
+
 # ---------------------------------------------------------------- the five signals
 def name_signal(company, rules):
-    rx = _phrase_rx(rules["agency"]["name_terms"])
-    m = rx.search(_norm_text(company)) if rx else None
+    """rules.agency.name_match decides how a name term must sit in the name: 'word_start' (a word, or a camel-case hump, starts with it),
+    'whole_word' or 'contains'."""
+    mode = rules["agency"].get("name_match", "whole_word")
+    rx = _phrase_rx(rules["agency"]["name_terms"], mode)
+    name = _norm_text(company)
+    m = rx.search(name) if rx else None
+    if not m and rx and mode == "word_start":
+        m = rx.search(_name_words(company))
     return {"id": "name", "detail": f"company name contains '{m.group()}'"} if m else None
 
 
@@ -36,31 +61,61 @@ def industry_signal(profile, rules):
     return {"id": "industry", "detail": f"its industry is listed as {hit}"} if hit else None
 
 
-def jd_signal(job, rules):
-    jd = _norm_text(job.get("description"))
-    if (job.get("company_hints") or {}).get("confidential") is True:
-        return {"id": "jd", "detail": "the board marks the employer as confidential"}
-    if not jd.strip():
-        return None
+def jd_phrase(jd, rules):
+    """The first rules.agency.jd_phrases hit that is about the employer, or None."""
     rx = _phrase_rx(rules["agency"]["jd_phrases"])
-    m = rx.search(jd) if rx else None
-    if m:
-        return {"id": "jd", "detail": f"the JD says '{m.group().lower()}'"}
-    if not job.get("description_complete"):
-        return None                                   # a partial JD cannot show that the company is never named
-    company = job.get("company") or ""
+    for m in (rx.finditer(jd) if rx else []):
+        if m.group().lower() == "confidential" and (CONFIDENTIAL_NOT_BEFORE.search(jd[:m.start()]) or CONFIDENTIAL_NOT_AFTER.match(jd[m.end():])):
+            continue                                  # 'Salary: Confidential', 'confidential information'
+        return m.group().lower()
+    return None
+
+
+def company_named(company, jd, rules, website=None):
+    """Does the JD name the company in any normalised form: a distinctive word of the name, the brand without its legal suffix,
+    the name written without spaces, its initials, or its website's domain name?"""
     words = names.distinctive(company, rules)
-    if not words:
-        return None                                   # the name is all generic words: cannot tell
     low = jd.lower()
     squashed_jd = re.sub(r"[^a-z0-9]", "", low)
-    squashed_name = "".join(names.core(names.primary(company), rules))
-    host = _host((job.get("company_hints") or {}).get("website"))
-    label = host.split(".")[0] if host else ""
+    forms = set()
+    for v in names.variants(company):
+        t = names.core(v, rules)
+        forms.add("".join(t))                                                   # brand without the legal suffix, no spaces
+        forms.add("".join(w for w in t if w not in names._descriptors(rules)))  # ... and without generic words
+        forms.add(names.key(v))                                                 # the v1 cache key form
+    host = _host(website)
+    if host:
+        forms.add(re.sub(r"[^a-z0-9]", "", host.split(".")[0]))
+    if any(len(f) >= 4 and f in squashed_jd for f in forms):
+        return True
     initials = "".join(w[0] for w in names.tokens(names.primary(company)))             # 'TCS is hiring' names Tata Consultancy Services
-    named = (len(initials) >= 3 and re.search(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(initials), low) is not None) or any(re.search(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(w), low) or (len(w) >= 5 and w in squashed_jd) for w in words) \
-        or (len(squashed_name) >= 4 and squashed_name in squashed_jd) or (len(label) >= 4 and label in squashed_jd)
-    return None if named else {"id": "jd", "detail": "the JD never names the company"}
+    if len(initials) >= 3 and re.search(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(initials), low):
+        return True
+    return any(re.search(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(w), low) or (len(w) >= 5 and w in squashed_jd) for w in words)
+
+
+def jd_signal(job, rules):
+    jd = _norm_text(job.get("description"))
+    company = job.get("company") or ""
+    if (job.get("company_hints") or {}).get("confidential") is True:
+        return {"id": "jd", "detail": "the board marks the employer as confidential"}
+    ph = PLACEHOLDER_NAME.search(company)
+    if ph:
+        return {"id": "jd", "detail": f"the employer is not named (posted as '{company.strip()}')"}
+    if not jd.strip():
+        return None
+    hit = jd_phrase(jd, rules)
+    if hit:
+        return {"id": "jd", "detail": f"the JD says '{hit}'"}
+    # 'the JD never names the company' needs a complete JD that is long enough to judge: a short JD often just does not repeat the name
+    min_chars = rules["agency"].get("min_jd_chars_for_name_signal", DEFAULT_MIN_JD_CHARS)
+    if not job.get("description_complete") or len(jd) < min_chars:
+        return None
+    if not names.distinctive(company, rules):
+        return None                                   # the name is all generic words: cannot tell
+    if company_named(company, jd, rules, (job.get("company_hints") or {}).get("website")):
+        return None
+    return {"id": "jd", "detail": f"the JD ({len(jd):,} characters) never names the company"}
 
 
 def _count(v):
@@ -197,7 +252,19 @@ def assess(job, profile, ctx, fetch=True):
     res = {"signals": sig, "website_checked": False, "website_sells_hiring": None}
     listed = "; ".join(s["detail"] for s in sig)
     if not sig:
-        return dict(res, status="pass", detail="No agency signals: the company posts its own role.")
+        has_jd = bool((job.get("description") or "").strip())
+        if has_jd or (profile.get("industry") or "").strip():
+            seen = " and ".join(x for x in ("the JD" if has_jd else "", "the industry" if (profile.get("industry") or "").strip() else "") if x)
+            return dict(res, status="pass", detail=f"No agency signals in the company name, {seen}.")
+        # nothing but the name could be looked at: 'could not check' is unknown, never pass. A readable website can still settle it.
+        site = website_verdict(profile.get("website") or (job.get("company_hints") or {}).get("website"), ctx) if fetch else {"checked": False, "sells_hiring": None, "detail": "the company website was not checked"}
+        res["website_checked"], res["website_sells_hiring"] = bool(site["checked"]), site["sells_hiring"]
+        if site["checked"] and site["sells_hiring"] is True:
+            sig.append({"id": "website", "detail": site["detail"]})
+            return dict(res, status="review", detail=f"One agency signal ({site['detail']}); the JD and the industry could not be read: a person should look.")
+        if site["checked"] and site["sells_hiring"] is False:
+            return dict(res, status="pass", detail=f"No agency signal in the company name, and {site['detail']} (the JD and the industry could not be read).")
+        return dict(res, status="unknown", detail=f"Agency not checked: no JD text and no industry for this company, and {site['detail']}. Only the name was looked at (no agency term in it).")
     if len(sig) >= drop_at:
         return dict(res, status="fail", detail=f"{len(sig)} agency signals: {listed}.")
     # fewer signals than the drop line: the spec says open the company website

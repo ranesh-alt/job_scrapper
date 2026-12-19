@@ -30,14 +30,15 @@ def _drop_own_notes(job):
 def run(jobs, ctx):
     """For each job: education, company profile + check, agency check. Returns stats: counts per outcome, lookups made, cache hits.
     When ctx.live, companies still missing headcount / funding / description are looked up first (bounded by rules.pacing), but only for
-    jobs that have not already failed on education, and the agency website visit is skipped for jobs that already failed."""
+    jobs that have not already failed on education, and the agency website visit is skipped for jobs that already failed.
+    Never raises for one bad job or company: every failure, including every failed or blocked lookup, is a line in stats["errors"]."""
     rules = ctx.rules
     stats = {"jobs": len(jobs), "education": Counter(), "company": Counter(), "agency": Counter(), "lookups": None, "lookups_made": 0,
              "cache_hits": 0, "companies": 0, "headcount_found": 0, "funding_found": 0, "about_found": 0, "errors": []}
     for job in jobs:
         _drop_own_notes(job)
         try:
-            edu = education.assess(job.get("description") or "", bool(job.get("description_complete")), rules)
+            edu = education.assess(job.get("description") or "", bool(job.get("description_complete")), rules, company=job.get("company"))
         except Exception as e:                     # one odd JD must not stop the run
             edu = {"outcome": "not_checked", "label": education.LABELS["not_checked"], "evidence": ""}
             stats["errors"].append(f"education {job.get('id')}: {type(e).__name__}: {e}"[:200])
@@ -49,13 +50,19 @@ def run(jobs, ctx):
         try:
             stats["lookups"] = company.lookup(alive, ctx)
             stats["lookups_made"] = stats["lookups"].get("lookups_made", 0)
+            stats["errors"] += [f"lookup: {e}"[:240] for e in stats["lookups"].get("errors", [])]      # every lookup failure reaches run health
         except Exception as e:
-            stats["errors"].append(f"lookup: {type(e).__name__}: {e}"[:200])
+            stats["errors"].append(f"lookup stopped: {type(e).__name__}: {e}"[:200])
     seen = {}
     for job in jobs:
         try:
             prof = company.profile(job, ctx)
             status, detail, notes = company.assess(prof, rules)
+            if status == "unknown":                # goes to the review queue: tell the reviewer what was tried and what was found
+                try:
+                    status, detail, notes = company.assess(prof, rules, trail=company.lookup_trail(job, ctx))
+                except Exception as e:
+                    stats["errors"].append(f"company trail {job.get('id')}: {type(e).__name__}: {e}"[:200])
         except Exception as e:
             prof = dict.fromkeys(company.PROFILE_KEYS); prof["name"] = job.get("company")
             status, detail, notes = "unknown", "Company could not be checked (internal error).", ["Company not checked"]

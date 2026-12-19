@@ -192,16 +192,43 @@ def parse_tracxn(page, url):
             "about": (about[0].upper() + about[1:]).strip() if about else None}
 
 
+CHALLENGE_TITLE = re.compile(r"just a moment|attention required|access denied|security (?:check|verification)|captcha|too many requests|are you a robot|"
+                             r"unusual (?:activity|traffic)|pardon our interruption|request blocked|verify you are human|bot detection", re.I)
+
+
+def block_page(status, final_url, page, site=None):
+    """Reason when a site answered with a refusal instead of a page (rate limit, wall, captcha, challenge), else None.
+    Looks at the HTTP status and the page title only, so an ordinary page that merely mentions a captcha is not mistaken for one."""
+    if status in BLOCK_CODES:
+        return f"HTTP {status}"
+    if site == "linkedin":
+        wall = linkedin_wall(status, final_url, page)
+        if wall:
+            return wall
+    if status == 200 and CHALLENGE_TITLE.search(title_of(page)):
+        return f"challenge page ('{title_of(page)[:60]}')"
+    return None
+
+
+DDG_CHALLENGE = re.compile(r"bots use duckduckgo|complete the following challenge|anomaly|unusual traffic|captcha", re.I)
+
+
 def tracxn_search(name):
-    """Tracxn page addresses for a company name via DuckDuckGo's HTML page. -> (urls, ok). ok is False when the search itself failed or was
-    challenged, so the caller can tell 'no result' from 'could not search'. Unreliable unattended by nature (bot challenge after a few queries)."""
+    """Tracxn page addresses for a company name via DuckDuckGo's HTML page. -> (urls, state, why) with state 'ok' | 'blocked' | 'error'.
+    'ok' with no urls means the search worked and found nothing. 'blocked' is a bot challenge or a refusal (the caller must stop searching and
+    remember the block). Unreliable unattended by nature (a challenge appears after a few queries)."""
     q = urllib.parse.quote(f"site:tracxn.com/d/companies {name}")
-    status, _, body = http_get(f"https://html.duckduckgo.com/html/?q={q}")
-    if status != 200 or "uddg=" not in body and "No results" not in body and "no results" not in body:
-        return [], False
+    status, final, body = http_get(f"https://html.duckduckgo.com/html/?q={q}")
+    wall = block_page(status, final, body)
+    if wall or (status in (200, 202) and DDG_CHALLENGE.search(body[:20000]) and "uddg=" not in body):
+        return [], "blocked", wall or "bot challenge instead of results"
+    if status != 200:
+        return [], "error", (body[:80] if status is None else f"HTTP {status}")
+    if "uddg=" not in body and "No results" not in body and "no results" not in body:
+        return [], "error", "the answer had neither results nor a 'no results' message"
     out = []
     for u in re.findall(r"uddg=([^\"&]+)", body):
         m = re.match(r"(https://tracxn\.com/d/companies/[^/]+/__[A-Za-z0-9_\-]+)", urllib.parse.unquote(u))
         if m and m.group(1) not in out:
             out.append(m.group(1))
-    return out, True
+    return out, "ok", ""

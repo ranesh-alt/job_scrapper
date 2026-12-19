@@ -11,7 +11,12 @@ import re
 from urllib.parse import unquote
 
 from .. import schema
-from . import names, pages
+from . import blocks, names, pages
+
+COUNTED_SOURCES = ("LinkedIn", "Tracxn")      # sources that give a counted number; Wellfound / AmbitionBox / boards give a self-declared bucket
+DEFAULT_SELF_DECLARED_FLOOR = 501             # used when rules.company.self_declared_unverified_from is absent
+SEARCH_SITE = "duckduckgo"                    # budget + block key for the Tracxn address search
+DEFAULT_SEARCHES_PER_RUN = 15                 # used when rules.pacing.duckduckgo.max_searches_per_run is absent
 
 PROFILE_KEYS = ["name", "headcount", "headcount_band", "headcount_source", "founded", "company_type", "industry", "funding_stage", "raised_usd",
                 "latest_round", "latest_round_date", "investors", "funding_source", "funding_url", "about", "about_long", "website",
@@ -395,9 +400,9 @@ def profile(job, ctx):
     p["about_long"] = _one_line(wf.get("product") or hints.get("about_long") or long_hint, 600)
     p["website"] = hints.get("website") or wf.get("website") or uni.get("website") or li.get("website") or None
     p["on_mesa_list"] = bool(recs.get("mesa"))
-    co = rules["company"]
-    p["scaled_startup"] = names.on_list(name, co["scaled_startups"], rules) is not None
-    p["legacy_or_mnc"] = names.on_list(name, co["legacy_or_mnc"], rules) is not None
+    legacy, scaled = names.classify(name, rules)
+    p["scaled_startup"] = scaled is not None
+    p["legacy_or_mnc"] = legacy is not None
     return p
 
 
@@ -405,7 +410,7 @@ def profile(job, ctx):
 def _size_text(p):
     """'4,200 employees per LinkedIn' / '51-200 employees per AmbitionBox' and the (lo, hi) the cap is tested against."""
     src = p.get("headcount_source") or "an unnamed source"
-    if p.get("headcount") is not None:
+    if p.get("headcount") is not None and int(p["headcount"]) > 0:          # 0 is a failed lookup, not a size
         n = int(p["headcount"])
         return f"{n:,} employee{'' if n == 1 else 's'} per {src}", n, n
     lo, hi = band_bounds(p.get("headcount_band"))
@@ -422,21 +427,26 @@ def _in(value, options):
 _in_industry = names.in_list
 
 
-def assess(profile, rules):
+def assess(profile, rules, trail=None):
     """-> (status, detail, notes). fail: on the MNC / legacy list, a dropped company type, a legacy industry, over the headcount cap or founded
     before the cut-off (the last two unless it is a listed scaled startup). pass: a listed scaled startup, or a verified headcount within the cap
-    with nothing against it. Otherwise unknown. Mesa's own list adds a note; it never proves size and never overrides the MNC list."""
+    with nothing against it. Otherwise unknown. Mesa's own list adds a note; it never proves size and never overrides the MNC list.
+    trail (optional, from lookup_trail): what each source was asked and what it answered; it is appended to an 'unknown' detail so the person
+    reviewing the job can see what was tried."""
     co = rules["company"]
     cap, min_year = co["max_headcount"], co["min_founded_year"]
     name = profile.get("name") or "The company"
     notes = ["On Mesa list"] if profile.get("on_mesa_list") else []
     size, lo, hi = _size_text(profile)
+    src = profile.get("headcount_source")
     if profile.get("legacy_or_mnc"):
-        entry = names.on_list(name, co["legacy_or_mnc"], rules)
+        entry = names.classify(name, rules)[0] or names.on_list(name, co["legacy_or_mnc"], rules, loose=True)
         extra = " (Mesa's own list does not override this)" if profile.get("on_mesa_list") else ""
         return "fail", f"{name} is on the MNC / legacy corporate list{f' as {entry}' if entry and entry.lower() != name.lower() else ''}{extra}.", notes
     if profile.get("scaled_startup"):
-        return "pass", f"{name} is on the scaled-startup list, which is kept at any size{f' ({size})' if size else ''}.", notes
+        # a self-declared Wellfound / AmbitionBox bucket is often wrong for large companies ('CRED: 1-10 employees'): show only counted sizes
+        shown = f" ({size})" if size and src in COUNTED_SOURCES and profile.get("headcount") is not None else ""
+        return "pass", f"{name} is on the scaled-startup list, which is kept at any size{shown}.", notes
     t = _in(profile.get("company_type"), co["drop_company_types"])
     if t:
         return "fail", f"Company type is {t}, which is not a startup.", notes
@@ -448,15 +458,69 @@ def assess(profile, rules):
     founded = profile.get("founded")
     if founded and founded < min_year:
         return "fail", f"Founded in {founded}, before {min_year}: a legacy company, not a startup.", notes
+    known = [x for x in (f"founded {founded}" if founded else "", f"funding stage {profile['funding_stage']} per {profile.get('funding_source')}" if profile.get("funding_stage") else "",
+                         f"type {profile['company_type']}" if profile.get("company_type") else "", f"industry {profile['industry']}" if profile.get("industry") else "",
+                         "on Mesa's company list" if profile.get("on_mesa_list") else "", f"website {profile['website']}" if profile.get("website") else "") if x]
+    tail = (f" Known: {', '.join(known)}." if known else "") + (f" Tried: {trail}." if trail else "")
     if lo is not None and hi is not None and hi <= cap:
+        # Wellfound's size is a bucket the company picked itself and it understates large companies (a 25,000-person group's unit showed
+        # '501-1,000'). From rules.company.self_declared_unverified_from upwards it does not verify the size on its own.
+        floor = co.get("self_declared_unverified_from", DEFAULT_SELF_DECLARED_FLOOR)
+        if src == "Wellfound" and profile.get("headcount") is None and lo >= floor and not profile.get("on_mesa_list"):
+            return "unknown", (f"Headcount not verified: Wellfound lists {profile['headcount_band']} employees, a size the company declared itself; "
+                               f"nothing on LinkedIn, Tracxn or AmbitionBox confirms it and it is close to the cap of {cap:,}.{tail}"), ["Headcount not verified"] + notes
         extra = f"; founded {founded}" if founded else ""
         stage = f"; {profile['funding_stage']}" if profile.get("funding_stage") else ""
         return "pass", f"{size} (cap is {cap:,}){extra}{stage}.", notes
     notes = ["Headcount not verified"] + notes
     if lo is not None:
-        return "unknown", f"Headcount not verified: {size}, which does not settle the cap of {cap:,}.", notes
-    known = [x for x in (f"founded {founded}" if founded else "", profile.get("funding_stage") or "", "on Mesa's company list" if profile.get("on_mesa_list") else "") if x]
-    return "unknown", "Headcount not verified: no employee count found on LinkedIn, Tracxn, AmbitionBox or Wellfound" + (f" ({', '.join(known)})." if known else "."), notes
+        return "unknown", f"Headcount not verified: {size}, which does not settle the cap of {cap:,}.{tail}", notes
+    return "unknown", f"Headcount not verified: no employee count for {name} on LinkedIn, Tracxn, AmbitionBox or Wellfound.{tail}", notes
+
+
+def lookup_trail(job, ctx):
+    """One line per source saying what is known about this company's page there, for the 'unknown' detail. Reads caches only."""
+    from . import blocks
+    name = job.get("company") or ""
+    hints = job.get("company_hints") or {}
+    ks = names.keys(name)
+    uni = _first(_load(ctx, "uni"), ks) or {}
+    out = []
+
+    def blocked(site):
+        why = blocks.reason(ctx, site)
+        return f" ({site} is {why})" if why else ""
+
+    def by_key(which, label, site, has_size):
+        cache = _load(ctx, which)
+        rec = next((cache[k] for k in ks if isinstance(cache.get(k), dict)), None)
+        if rec is None:
+            return f"{label}: not looked up yet{blocked(site)}"
+        if rec.get("miss"):
+            return f"{label}: no page found for this name" + (f" (checked {rec['checked']})" if rec.get("checked") else "")
+        if not names.same_company(name, rec.get("name")):
+            return f"{label}: the page found is for '{rec.get('name')}', not used"
+        return f"{label}: page read, {'size ' + str(has_size(rec)) if has_size(rec) else 'no employee count on it'}"
+
+    li_idx = _li_index(ctx)
+    wf_rec = next((_load(ctx, "wf")[k] for k in ks if _hit(_load(ctx, "wf").get(k))), {})
+    li_url = next((u for u in (job.get("company_url"), hints.get("linkedin_url"), uni.get("li_url"), wf_rec.get("linkedin_url")) if li_slug(u)), None)
+    if not li_url:
+        out.append("LinkedIn: no company page address known")
+    elif li_slug(li_url) not in li_idx:
+        out.append(f"LinkedIn: {li_url.split('?')[0]} not read yet{blocked('linkedin')}")
+    else:
+        rec = li_idx[li_slug(li_url)][1]
+        out.append("LinkedIn: page not found" if rec.get("miss") else f"LinkedIn: page read, {'no employee count on it' if not (rec.get('headcount') or rec.get('size')) else 'size ' + str(rec.get('headcount') or rec.get('size'))}")
+    txu = {names.key(o): us for o, us in _load(ctx, "txu").items()}
+    tx_line = by_key("tx", "Tracxn", "tracxn", lambda r: r.get("employees"))
+    if "not looked up yet" in tx_line:
+        us = next((txu[k] for k in ks if k in txu), None)
+        tx_line = "Tracxn: " + ("no page address found yet" if us is None else "search found no page" if not us else f"address known ({us[0]}), not read yet") + blocked("tracxn")
+    out.append(tx_line)
+    out.append(by_key("ab", "AmbitionBox", "ambitionbox", lambda r: fmt_range(r["hc_lo"], r.get("hc_hi")) if r.get("hc_lo") is not None else None))
+    out.append(by_key("wf", "Wellfound", "wellfound", lambda r: (r.get("size") or "").replace("SIZE_", "").replace("_", "-") or None))
+    return "; ".join(out)
 
 
 # ---------------------------------------------------------------- live lookups
@@ -465,37 +529,71 @@ def _needs(p):
 
 
 class _Site:
-    """One site's budget and stop switch for this run."""
-    def __init__(self, ctx, site, kind, cap=None):
+    """One site's budget, block memory and stop switch for this run. Every request to the site goes through fetch()."""
+    def __init__(self, ctx, site, kind, cap=None, errors=None):
         self.ctx, self.site, self.kind, self.cap = ctx, site, kind, cap
-        self.pages = self.found = self.missed = self.errors = 0
+        self.pages = self.found = self.missed = self.net_errors = 0
         self.stopped = None
+        self.errors = errors if errors is not None else []
+        why = blocks.reason(ctx, site)
+        if why:
+            self.stopped = f"not attempted: {site} is {why}"
+
+    def block(self, why):
+        """The site showed a wall: remember it for every run and send it nothing more."""
+        blocks.record(self.ctx, self.site, why)
+        self.stopped = f"blocked ({why})"
+        self.errors.append(f"{self.site}: blocked ({why}); no further requests to it until the cooldown ends")
 
     def fetch(self, url):
-        """-> (status, final_url, body) or None when this site is finished for the run (budget spent or blocked)."""
+        """-> (status, final_url, body) or None when this site is finished for the run (budget spent, blocked, or in cooldown)."""
         if self.stopped:
+            return None
+        why = blocks.reason(self.ctx, self.site)                  # another part of the run may have met a wall since we started
+        if why:
+            self.stopped = f"not attempted: {self.site} is {why}"
             return None
         if self.cap is not None and self.pages >= self.cap:
             self.stopped = f"stopped at the {self.cap}-page limit for this call"
             return None
-        if not self.ctx.spend(self.site, self.kind):
+        try:
+            ok = self.ctx.spend(self.site, self.kind)
+        except (ValueError, OSError) as e:                        # damaged budget file: refuse (the safe side)
+            self.stopped = f"the budget file cannot be read ({type(e).__name__}); no page was loaded"
+            self.errors.append(f"{self.site}: {self.stopped}")
+            return None
+        if not ok:
             self.stopped = "pacing budget in rules.json is used up"
             return None
-        self.ctx.pace(self.site)
+        _pace(self.ctx, self.site)
         self.pages += 1
         status, final, body = pages.http_get(url)
-        if status in pages.BLOCK_CODES:
-            self.stopped = f"blocked (HTTP {status})"
-        elif status is None or status >= 500:
-            self.errors += 1
-            if self.errors >= 3:
-                self.stopped = f"three network errors in a row ({body[:60] if status is None else status})"
+        wall = pages.block_page(status, final, body, self.site)
+        if wall:
+            self.block(wall)
+            return None
+        if status is None or status >= 500:
+            self.net_errors += 1
+            self.errors.append(f"{self.site}: {url} could not be read ({body[:80] if status is None else 'HTTP ' + str(status)}); nothing recorded")
+            if self.net_errors >= 3:
+                self.stopped = f"three failed requests in a row ({body[:60] if status is None else status})"
         else:
-            self.errors = 0
+            self.net_errors = 0
         return status, final, body
 
     def stats(self):
         return {"pages": self.pages, "found": self.found, "not_found": self.missed, "stopped": self.stopped}
+
+
+def _pace(ctx, site):
+    """The shared pacing (with long pauses) when mesa.sources provides it, else ctx.pace."""
+    try:
+        from ..sources import common
+        if hasattr(common, "pace"):
+            return common.pace(ctx, site)
+    except Exception:
+        pass
+    ctx.pace(site)
 
 
 def _companies(jobs, ctx):
@@ -508,12 +606,28 @@ def _companies(jobs, ctx):
     return out
 
 
+def _each(todo, site, added, one):
+    """Run `one(key, job)` for every company; a failure on one company is recorded and the rest carry on."""
+    for k, job in todo:
+        if site.stopped:
+            break
+        try:
+            one(k, job)
+        except Exception as e:
+            site.errors.append(f"{site.site}: lookup failed for {job.get('company')!r} ({type(e).__name__}: {str(e)[:100]})")
+
+
+def _miss(ctx):
+    return {"miss": True, "checked": ctx.today.isoformat()}
+
+
 def _wellfound(todo, ctx, site):
     cache = dict(_load(ctx, "wf")); uni = _load(ctx, "uni"); twf = _load(ctx, "twf")
     added = {}
-    for k, job in todo:
-        if k in cache or site.stopped:
-            continue
+
+    def one(k, job):
+        if k in cache:
+            return
         name = job.get("company") or ""
         mesa = mesa_entry(name, ctx)
         known = [s for s in (wf_slug(job.get("company_url")), wf_slug((uni.get(k) or {}).get("wf_url")), ((twf.get(mesa["key"]) or {}).get("slug") if mesa else None)) if s]
@@ -533,17 +647,21 @@ def _wellfound(todo, ctx, site):
         if rec:
             cache[k] = added[k] = rec; site.found += 1
         elif clean:
-            cache[k] = added[k] = {"miss": True, "checked": ctx.today.isoformat()}; site.missed += 1
-    _save_added(ctx, "wf", added)
+            cache[k] = added[k] = _miss(ctx); site.missed += 1
+    try:
+        _each(todo, site, added, one)
+    finally:
+        _save_added(ctx, "wf", added)
 
 
 def _ambitionbox(todo, ctx, site):
     cache = dict(_load(ctx, "ab"))
     added = {}
     strip = lambda n: re.sub(r"[^a-z0-9]+", "-", names._GUARD_STRIP.sub(" ", names.primary(n).lower())).strip("-")
-    for k, job in todo:
-        if k in cache or site.stopped:
-            continue
+
+    def one(k, job):
+        if k in cache:
+            return
         name = job.get("company") or ""
         rec, clean = None, True
         for sl in list(dict.fromkeys([names.slugs(name)[0] if names.slugs(name) else "", strip(name)]))[:2]:
@@ -563,38 +681,52 @@ def _ambitionbox(todo, ctx, site):
         if rec:
             cache[k] = added[k] = rec; site.found += 1
         elif clean:
-            cache[k] = added[k] = {"miss": True, "checked": ctx.today.isoformat()}; site.missed += 1
-    _save_added(ctx, "ab", added)
+            cache[k] = added[k] = _miss(ctx); site.missed += 1
+    try:
+        _each(todo, site, added, one)
+    finally:
+        _save_added(ctx, "ab", added)
 
 
 def _linkedin(todo, ctx, site):
     cache = dict(_load(ctx, "li")); uni = _load(ctx, "uni"); wfc = _load(ctx, "wf")
     idx = _li_index(ctx)
     added = {}
+
+    def weak_first(kj):
+        try:
+            return 0 if _needs(profile(kj[1], ctx))["headcount"] else 1
+        except Exception:
+            return 1
     # companies with no headcount at all come first; then those whose only figure is a self-declared Wellfound / AmbitionBox / board bucket
-    todo = sorted(todo, key=lambda kj: 0 if _needs(profile(kj[1], ctx))["headcount"] else 1)
-    for k, job in todo:
-        if site.stopped:
-            break
+    todo = sorted(todo, key=weak_first)
+
+    def one(k, job):
         hints = job.get("company_hints") or {}
         url = next((u for u in (job.get("company_url"), hints.get("linkedin_url"), (uni.get(k) or {}).get("li_url"), (wfc.get(k) or {}).get("linkedin_url")) if li_slug(u)), None)
-        if not url or li_slug(url) in idx:
-            continue
+        if not url or li_slug(url) in idx or url.split("?")[0] in cache:
+            return
         url = url.split("?")[0]
-        got = site.fetch(url)
+        got = site.fetch(url)                                   # a wall / 429 / 999 stops the site inside fetch and is written to the block memory
         if got is None:
-            break
-        wall = pages.linkedin_wall(*got)
-        if wall:
-            site.stopped = f"LinkedIn wall: {wall}"            # stop at the first wall; nothing is recorded for this company
-            break
+            return
         if got[0] == 404:
-            cache[url] = added[url] = {"miss": True, "checked": ctx.today.isoformat()}; site.missed += 1
-            continue
+            cache[url] = added[url] = _miss(ctx); site.missed += 1
+            return
         r = pages.parse_linkedin(got[2]) if got[0] == 200 else None
         if r and (li_slug(job.get("company_url")) == li_slug(url) or names.same_company(job.get("company") or "", r.get("name"))):
             cache[url] = added[url] = r; site.found += 1
-    _save_added(ctx, "li", added)
+    try:
+        _each(todo, site, added, one)
+    finally:
+        _save_added(ctx, "li", added)
+
+
+def _search_budget(ctx):
+    """How many address searches this run may still send (rules.pacing.duckduckgo.max_searches_per_run, default 15)."""
+    lim = ctx.limits(SEARCH_SITE)
+    cap = lim.get("max_searches_per_run", lim.get("max_searches_per_day", DEFAULT_SEARCHES_PER_RUN))
+    return cap - ctx.used(SEARCH_SITE, "searches")
 
 
 def _tracxn(todo, ctx, site, search):
@@ -603,26 +735,47 @@ def _tracxn(todo, ctx, site, search):
     for org, us in urls.items():
         by_key.setdefault(names.key(org), us)
     added, new_urls = {}, {}
-    searched = search_failed = 0
+    st = {"searches": 0, "searches_failed": 0, "search_stopped": None}
+    if search:
+        why = blocks.reason(ctx, SEARCH_SITE)
+        if why:
+            st["search_stopped"] = f"not attempted: {SEARCH_SITE} is {why}"
     order = sorted(todo, key=lambda kj: 0 if by_key.get(kj[0]) else 1)        # addresses we already hold come first
-    for k, job in order:
-        if site.stopped:
-            break
+
+    def find_address(name):
+        """-> list of addresses (possibly empty), or None when the search could not be done."""
+        if not search or st["search_stopped"]:
+            return None
+        if _search_budget(ctx) <= 0 or not ctx.spend(SEARCH_SITE, "searches"):
+            st["search_stopped"] = "search budget for this run is used up"
+            return None
+        _pace(ctx, SEARCH_SITE)
+        st["searches"] += 1
+        found, state, why = pages.tracxn_search(names.primary(name))
+        if state == "blocked":                                   # bot challenge: remember it, search no more
+            blocks.record(ctx, SEARCH_SITE, why)
+            st["search_stopped"] = f"blocked ({why})"
+            st["searches_failed"] += 1
+            site.errors.append(f"{SEARCH_SITE}: blocked ({why}); Tracxn addresses for new companies were not searched")
+            return None
+        if state != "ok":
+            st["searches_failed"] += 1
+            site.errors.append(f"{SEARCH_SITE}: search for {name!r} failed ({why}); nothing recorded")
+            if st["searches_failed"] >= 2:
+                st["search_stopped"] = "two searches failed"
+            return None
+        return found
+
+    def one(k, job):
         if k in cache:
-            continue
+            return
         name = job.get("company") or ""
         us = by_key.get(k)
         if us is None:
-            if not search or search_failed >= 2:
-                continue
-            ctx.pace("tracxn")
-            found, ok = pages.tracxn_search(names.primary(name))
-            searched += 1
-            if not ok:
-                search_failed += 1                      # could not search: leave the company for another run, record nothing
-                continue
-            search_failed = 0
-            urls[name] = new_urls[name] = found; by_key[k] = us = found
+            us = find_address(name)
+            if us is None:
+                return                                           # could not search: leave the company for another run, record nothing
+            urls[name] = new_urls[name] = us; by_key[k] = us
         best, clean = None, True
         for u in us[:3]:
             got = site.fetch(u)
@@ -641,47 +794,70 @@ def _tracxn(todo, ctx, site, search):
         if best:
             cache[k] = added[k] = best; site.found += 1
         elif clean and not site.stopped:
-            cache[k] = added[k] = {"miss": True, "checked": ctx.today.isoformat()}; site.missed += 1
-    _save_added(ctx, "tx", added)
-    _save_added(ctx, "txu", new_urls)
-    return {"searches": searched, "searches_failed": search_failed}
+            cache[k] = added[k] = _miss(ctx); site.missed += 1
+    try:
+        _each(order, site, added, one)
+    finally:
+        _save_added(ctx, "tx", added)
+        _save_added(ctx, "txu", new_urls)
+    return st
 
 
 def lookup(jobs, ctx, max_pages=None, search=True):
     """Live lookups for companies still missing headcount / funding stage / one-line description. Order: Wellfound company page, AmbitionBox,
-    LinkedIn company page (stops at the first wall), Tracxn (addresses already in cache/tracxn_urls.json first). Every page is paced with
-    ctx.pace and counted with ctx.spend; results are written to cache/ after each site, so a second run resumes where this one stopped.
+    LinkedIn company page (stops at the first wall), Tracxn (addresses already in cache/tracxn_urls.json first). Every page is paced and
+    counted with ctx.spend; results are written to cache/ after each site, so a second run resumes where this one stopped.
     A blocked or failed request records nothing: only a clean 'page does not exist' is remembered as not found.
+    Before every request the shared block memory (cache/blocks.json) is asked; a wall, captcha or 429 met here is written to it, and nothing
+    more is sent to that site in this run or until rules.pacing.block_cooldown_hours have passed.
+    Never raises for one bad company or one failing site: each failure becomes a line in stats['errors'].
     max_pages: optional {site: n} to bound one call further (used while developing)."""
-    stats = {"live": bool(ctx.live), "companies": 0, "needing_lookup": 0, "wellfound": None, "ambitionbox": None, "linkedin": None, "tracxn": None}
+    stats = {"live": bool(ctx.live), "companies": 0, "needing_lookup": 0, "wellfound": None, "ambitionbox": None, "linkedin": None, "tracxn": None,
+             "lookups_made": 0, "errors": []}
+    errors = stats["errors"]
     comps = _companies(jobs, ctx)
     stats["companies"] = len(comps)
     if not ctx.live:
         return stats
     mp = max_pages or {}
+
     def need(what):
         out = []
         for k, j in comps:
-            p = profile(j, ctx)
+            try:
+                p = profile(j, ctx)
+            except Exception as e:
+                msg = f"profile failed for {j.get('company')!r} ({type(e).__name__}: {str(e)[:100]})"
+                if msg not in errors:
+                    errors.append(msg)
+                continue
             n = _needs(p)
             # the spec names the LinkedIn company page as the place to read size, and Wellfound buckets are known to understate large
             # companies, so a figure from a weaker source is confirmed on LinkedIn when the page address is known
-            n["confirm"] = not n["headcount"] and p.get("headcount_source") not in ("LinkedIn", "Tracxn") and not p.get("legacy_or_mnc") and not p.get("scaled_startup")
+            n["confirm"] = not n["headcount"] and p.get("headcount_source") not in COUNTED_SOURCES and not p.get("legacy_or_mnc") and not p.get("scaled_startup")
+            if p.get("legacy_or_mnc"):
+                continue                                         # already rejected by name: no page is spent on it
             if any(n[w] for w in what):
                 out.append((k, j))
         return out
 
     stats["needing_lookup"] = len(need(("headcount", "funding", "about")))
-    steps = [("wellfound", "pages", ("headcount", "funding", "about"), _wellfound), ("ambitionbox", "pages", ("headcount",), _ambitionbox),
+    steps = [("wellfound", "company_views", ("headcount", "funding", "about"), _wellfound), ("ambitionbox", "pages", ("headcount",), _ambitionbox),
              ("linkedin", "company_views", ("headcount", "confirm"), _linkedin), ("tracxn", "pages", ("funding", "headcount", "about"), _tracxn)]
     for site_key, kind, what, fn in steps:
-        site = _Site(ctx, site_key, kind, mp.get(site_key))
-        todo = need(what)
+        if kind == "company_views" and not any(k.startswith("max_company_views") for k in ctx.limits(site_key)):
+            kind = "pages"                                       # older rules files have one 'pages' budget per site
+        site = _Site(ctx, site_key, kind, mp.get(site_key), errors)
+        extra = None
         try:
-            extra = fn(todo, ctx, site, search) if site_key == "tracxn" else fn(todo, ctx, site)
+            todo = need(what)
+            if site.stopped and todo:
+                errors.append(f"{site_key}: {site.stopped}; {len(todo)} companies were not looked up there")
+            elif todo:
+                extra = fn(todo, ctx, site, search) if site_key == "tracxn" else fn(todo, ctx, site)
         except Exception as e:                               # one site failing must not stop the others
             site.stopped = f"error: {type(e).__name__}: {e}"[:160]
-            extra = None
+            errors.append(f"{site_key}: lookup stopped ({site.stopped})")
         stats[site_key] = dict(site.stats(), **(extra or {}))
         if site.stopped:
             ctx.log(f"enrich lookup: {site_key} stopped: {site.stopped}")
