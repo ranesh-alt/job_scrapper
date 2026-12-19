@@ -1,0 +1,8 @@
+.env
+cache/
+data/
+profiles/
+__pycache__/
+*.pyc
+*.log
+legacy_logs/

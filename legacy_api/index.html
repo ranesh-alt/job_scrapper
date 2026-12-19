@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Job Scraper · last 24h</title>
+<style>
+:root{--bg:#0f1115;--card:#171a21;--bd:#262b36;--tx:#e8eaf0;--mut:#8b93a7;--ac:#6d8cff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,Segoe UI,sans-serif}
+header{padding:20px 28px;border-bottom:1px solid var(--bd);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+h1{font-size:18px;margin:0;flex:1;min-width:200px}h1 small{display:block;color:var(--mut);font-weight:400;font-size:12px;margin-top:2px}
+button,input,select{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 12px;font:inherit}
+button.primary{background:var(--ac);border-color:var(--ac);color:#fff;cursor:pointer;font-weight:600}button:disabled{opacity:.5;cursor:wait}
+.bar{padding:14px 28px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--bd)}
+.chip{padding:5px 12px;border-radius:99px;border:1px solid var(--bd);background:var(--card);cursor:pointer;color:var(--mut);user-select:none}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}.chip b{opacity:.8;margin-left:4px}
+.sp{flex:1}main{padding:20px 28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.job{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.top{display:flex;gap:10px}.logo{width:40px;height:40px;border-radius:8px;background:#222836;object-fit:cover;flex:none}
+.job h3{margin:0;font-size:15px}.job h3 a{color:var(--tx);text-decoration:none}.job h3 a:hover{color:var(--ac)}
+.org{color:var(--mut);font-size:13px}.meta{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:11px;padding:2px 8px;border-radius:6px;background:#222836;color:var(--mut)}
+.tag.src-linkedin{background:#0a66c2;color:#fff}.tag.src-wellfound{background:#111;color:#fff;border:1px solid #444}.tag.src-ycombinator{background:#f26522;color:#fff}
+.tag.cat{background:#2a3358;color:#b7c4ff}.foot{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-top:auto}
+.empty,.err{grid-column:1/-1;text-align:center;color:var(--mut);padding:60px 0}.err{color:#ff8a8a}
+</style></head><body>
+<header>
+  <h1>Job Scraper <small id="status">loading…</small></h1>
+  <input id="loc" title="Applies to LinkedIn. Wellfound/YC are small, global feeds so they are fetched without a location filter." placeholder="Location (e.g. India)" size="22" value="India">
+  <select id="lim" title="LinkedIn jobs per category; Wellfound+YC get a third of that (1 credit per job)">
+    <option value="10" selected>10 / category</option><option value="15">15 / category</option><option value="25">25 / category</option><option value="50">50 / category</option>
+  </select>
+  <button class="primary" id="go">Fetch last 24h</button>
+</header>
+<div class="bar" id="cats"></div>
+<div class="bar" id="srcs"></div>
+<main id="list"></main>
+<script>
+const CATS=["Founder's Office","Strategy & Consulting","Growth","Product Management","Business Operations","Marketing","Finance"];
+const SRCS={linkedin:"LinkedIn",wellfound:"Wellfound",ycombinator:"Y Combinator"};
+let data={jobs:[]},fc=new Set(),fs=new Set(),q="";
+const $=s=>document.querySelector(s);
+const ago=d=>{if(!d)return"";const m=Math.max(1,Math.round((Date.now()-new Date(d+"Z"))/6e4));return m<60?m+"m ago":Math.round(m/60)+"h ago"};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function chips(){
+  const cnt=c=>data.jobs.filter(j=>j.categories.includes(c)).length;
+  $("#cats").innerHTML=CATS.map(c=>`<span class="chip ${fc.has(c)?"on":""}" data-c="${esc(c)}">${esc(c)}<b>${cnt(c)}</b></span>`).join("")+
+    `<span class="sp"></span><input id="q" placeholder="Search title / company" value="${esc(q)}">`;
+  $("#srcs").innerHTML=Object.entries(SRCS).map(([k,v])=>`<span class="chip ${fs.has(k)?"on":""}" data-s="${k}">${v}<b>${data.jobs.filter(j=>j.source==k).length}</b></span>`).join("");
+  $("#q").oninput=e=>{q=e.target.value;render();};
+  document.querySelectorAll("[data-c]").forEach(e=>e.onclick=()=>{fc.has(e.dataset.c)?fc.delete(e.dataset.c):fc.add(e.dataset.c);chips();render()});
+  document.querySelectorAll("[data-s]").forEach(e=>e.onclick=()=>{fs.has(e.dataset.s)?fs.delete(e.dataset.s):fs.add(e.dataset.s);chips();render()});
+  $("#q").focus();$("#q").setSelectionRange(q.length,q.length);
+}
+function render(){
+  const t=q.toLowerCase();
+  const js=data.jobs.filter(j=>(!fc.size||j.categories.some(c=>fc.has(c)))&&(!fs.size||fs.has(j.source))&&(!t||(j.title+" "+j.organization).toLowerCase().includes(t)));
+  $("#list").innerHTML=data.fetched_at?(js.length?js.map(card).join(""):'<div class="empty">No jobs match these filters.</div>'):'<div class="empty">No data yet — click “Fetch last 24h”.</div>';
+}
+function card(j){
+  const L=j.locations_normalized||[];const loc=(L.slice(0,2).join(" · ")+(L.length>2?` +${L.length-2} more`:""))||"Location n/a";
+  const sal=j.ai_salary_min_value?`${j.ai_salary_currency||""} ${Math.round(j.ai_salary_min_value).toLocaleString()}${j.ai_salary_max_value?"–"+Math.round(j.ai_salary_max_value).toLocaleString():""}/${(j.ai_salary_unit_text||"").toLowerCase()}`:"";
+  return `<div class="job"><div class="top">${j.organization_logo?`<img class="logo" src="${esc(j.organization_logo)}" loading="lazy" onerror="this.style.visibility='hidden'">`:'<div class="logo"></div>'}
+  <div><h3><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a></h3><div class="org">${esc(j.organization)}${j.org_linkedin_industry?" · "+esc(j.org_linkedin_industry):""}</div></div></div>
+  <div class="meta"><span class="tag src-${j.source}">${SRCS[j.source]||j.source}</span>${j.categories.map(c=>`<span class="tag cat">${esc(c)}</span>`).join("")}
+  ${j.ai_work_arrangement?`<span class="tag">${esc(j.ai_work_arrangement)}</span>`:""}${j.ai_experience_level?`<span class="tag">${esc(j.ai_experience_level)} yrs</span>`:""}${sal?`<span class="tag">${esc(sal)}</span>`:""}</div>
+  <div class="foot"><span>📍 ${esc(loc)}</span><span>${j.source=="linkedin"?"posted "+ago(j.date_posted):"found "+ago(j.date_created||j.date_posted)}</span></div></div>`;
+}
+function status(){
+  if(!data.fetched_at){$("#status").textContent="No data fetched yet";return}
+  const errs=Object.keys(data.errors||{}).length;
+  $("#status").textContent=`${data.jobs.length} jobs · fetched ${new Date(data.fetched_at).toLocaleTimeString()} · credits left ${data.credits_remaining}/${data.credits_limit}`+(data.location?` · location: ${data.location}`:"")+(errs?` · ${errs} category error(s)`:"");
+}
+async function load(){data=await (await fetch("/api/jobs")).json();status();chips();render()}
+$("#go").onclick=async()=>{
+  const b=$("#go");b.disabled=true;b.textContent="Fetching…";
+  try{
+    const r=await fetch(`/api/refresh?limit=${$("#lim").value}&location=${encodeURIComponent($("#loc").value)}`,{method:"POST"});
+    const d=await r.json();if(!r.ok)throw new Error(d.error);data=d;status();chips();render();
+  }catch(e){$("#list").innerHTML=`<div class="err">${esc(e.message)}</div>`}
+  b.disabled=false;b.textContent="Fetch last 24h";
+};
+load();
+</script></body></html>

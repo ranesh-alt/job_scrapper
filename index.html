@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mesa · startup jobs</title>
+<link rel="icon" href="/assets/mesa-favicon.png">
+<style>
+/* Surface: EXPLORE (filter + scan a catalogue) with an OPERATE layer (shortlist, open, export). One accent, no decoration. */
+:root{
+  --bg:#f6f5f2;--panel:#ffffff;--ink:#1c1b19;--ink2:#5d5a54;--ink3:#8c8880;--line:#e5e2db;--line2:#efede7;--hover:#faf9f6;
+  --accent:#0b6b5c;--accent-ink:#ffffff;--accent-soft:#e3f1ee;--good:#12805c;--mid:#a96b0b;--low:#b0413e;--good-bg:#e1f3ea;--mid-bg:#faf0dc;--low-bg:#f8e4e2;
+  --chip:#efede7;--shadow:0 1px 0 rgba(0,0,0,.03);
+  --sans:"Segoe UI Variable Text","Segoe UI","Helvetica Neue",Arial,sans-serif;--display:"Segoe UI Variable Display","Segoe UI Semibold","Segoe UI",sans-serif;
+}
+:root[data-theme="dark"]{
+  --bg:#141413;--panel:#1b1b1a;--ink:#ecebe7;--ink2:#a9a69f;--ink3:#77746d;--line:#2b2a28;--line2:#232220;--hover:#201f1d;
+  --accent:#4fc2ad;--accent-ink:#06201b;--accent-soft:#17302b;--good:#5fd3a0;--mid:#e0a94f;--low:#ec8884;--good-bg:#143127;--mid-bg:#33290f;--low-bg:#3a1e1d;--chip:#262523;
+}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- top bar ---------- */
+.top{--brand:#0b1818;--lime:#d9e38a;position:sticky;top:0;z-index:20;background:var(--brand);color:#e9f0ee;border-bottom:1px solid #1b2f2d;display:flex;align-items:center;gap:16px;padding:10px 24px;min-height:56px}
+.brand{display:flex;align-items:center;gap:14px;white-space:nowrap}
+.brand img{height:30px;width:auto;display:block}
+.brand span{font:500 13.5px var(--sans);color:#9db3ae;padding-left:14px;border-left:1px solid #2a403d;letter-spacing:.01em}
+.meta{color:#9db3ae;font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px;white-space:nowrap}
+.btn:hover{background:var(--hover)}.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.top .btn{background:transparent;border-color:#2f4745;color:#e9f0ee}.top .btn:hover{background:#142625}
+.top .btn.primary{background:var(--lime);border-color:var(--lime);color:#0b1818}.top .btn.primary:hover{filter:brightness(1.05);background:var(--lime)}
+.btn.primary:hover{filter:brightness(1.07)}.btn:disabled{opacity:.6;cursor:progress}
+.iconbtn{width:34px;height:34px;padding:0;display:grid;place-items:center}
+.progress{position:absolute;left:0;bottom:-1px;height:2px;background:var(--lime);width:0;transition:width .6s}
+.top.run .progress{width:100%;animation:ind 2.4s ease-in-out infinite}
+@keyframes ind{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.top.run .progress{animation:none}}
+
+/* ---------- layout ---------- */
+.wrap{display:grid;grid-template-columns:268px minmax(0,1fr);gap:0;max-width:1480px;margin:0 auto}
+.rail{position:sticky;top:57px;align-self:start;height:calc(100vh - 57px);overflow:auto;padding:18px 18px 40px 24px;border-right:1px solid var(--line)}
+.main{padding:18px 24px 60px;min-width:0}
+.summary{font:600 20px var(--display);letter-spacing:-.015em;margin:0 0 4px}
+.summary-sub{color:var(--ink2);margin:0 0 16px;font-size:13px}
+.summary-sub b{color:var(--ink);font-weight:600}
+
+/* ---------- rail controls ---------- */
+.grp{margin-bottom:20px}.grp h4{margin:0 0 8px;font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);display:flex;justify-content:space-between}
+.grp h4 button{all:unset;cursor:pointer;color:var(--accent);text-transform:none;letter-spacing:0;font-weight:500;font-size:12px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--chip);border-radius:8px;padding:2px;gap:2px}
+.seg button{all:unset;text-align:center;padding:6px 4px;border-radius:6px;cursor:pointer;font-size:12.5px;color:var(--ink2)}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.opt{display:flex;align-items:center;gap:8px;padding:4px 0;cursor:pointer;font-size:13.5px;user-select:none}
+.opt input{accent-color:var(--accent);width:15px;height:15px;margin:0}
+.opt .n{margin-left:auto;color:var(--ink3);font-size:12px}.opt.zero{opacity:.4}
+.more{all:unset;cursor:pointer;color:var(--accent);font-size:12.5px;padding:2px 0}
+.hint{font-size:11.5px;color:var(--ink3);margin-top:6px}
+
+/* ---------- toolbar ---------- */
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.search{flex:1;min-width:220px;position:relative}
+.search input{width:100%;padding:9px 12px 9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.search kbd{position:absolute;right:10px;top:8px;font:11px var(--sans);color:var(--ink3);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+select.sel{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px 10px}
+.active{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.pill{display:inline-flex;gap:6px;align-items:center;background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:2px 4px 2px 10px;font-size:12px;font-weight:500}
+.pill button{all:unset;cursor:pointer;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;line-height:1}.pill button:hover{background:rgba(0,0,0,.08)}
+
+/* ---------- result rows ---------- */
+.list{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.row{display:grid;grid-template-columns:110px minmax(0,1.6fr) minmax(0,1fr) 78px;gap:18px;padding:14px 18px;border-top:1px solid var(--line2);align-items:start;cursor:pointer}
+.row:first-child{border-top:0}.row:hover{background:var(--hover)}
+.row[aria-expanded="true"]{background:var(--hover)}
+.conf .pct{font:600 24px var(--display);letter-spacing:-.02em;line-height:1}
+.conf .pct small{font-size:13px;font-weight:500;margin-left:1px}
+.conf .lab{font-size:11.5px;color:var(--ink2);margin-top:3px;line-height:1.25}
+.conf .track{height:4px;background:var(--line);border-radius:3px;margin-top:7px;overflow:hidden}.conf .track i{display:block;height:100%;border-radius:3px}
+.good{color:var(--good)}.mid{color:var(--mid)}.low{color:var(--low)}.ink3{color:var(--ink3)}
+.bg-good{background:var(--good)}.bg-mid{background:var(--mid)}.bg-low{background:var(--low)}.bg-none{background:var(--ink3)}
+.title{font:600 15px var(--display);margin:0;letter-spacing:-.005em}
+.title a{color:inherit;text-decoration:none}.title a:hover{color:var(--accent);text-decoration:underline}
+.co{color:var(--ink2);font-size:13px;margin:2px 0 7px;display:flex;align-items:center;gap:7px;min-width:0}
+.co img{width:16px;height:16px;border-radius:4px;flex:none;object-fit:cover}
+.co .lg{width:16px;height:16px;border-radius:4px;background:var(--chip);flex:none;display:grid;place-items:center;font-size:9px;font-weight:700;color:var(--ink3)}
+.tags{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
+.tag{font-size:11.5px;padding:1px 8px;border-radius:5px;background:var(--chip);color:var(--ink2);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.row>div{min-width:0}
+.tag.prof{background:var(--accent-soft);color:var(--accent);font-weight:500}.tag.flag{background:var(--mid-bg);color:var(--mid)}
+.facts{font-size:13px;display:grid;gap:3px;color:var(--ink2)}.facts b{color:var(--ink);font-weight:600}
+.facts .k{color:var(--ink3);display:inline-block;width:56px;font-size:12px}
+.act{display:flex;gap:6px;justify-content:flex-end}
+.star{all:unset;cursor:pointer;width:30px;height:30px;display:grid;place-items:center;border-radius:7px;color:var(--ink3)}
+.star:hover{background:var(--chip);color:var(--ink)}.star[aria-pressed="true"]{color:#c58a0a}
+.open{all:unset;cursor:pointer;width:30px;height:30px;display:grid;place-items:center;border-radius:7px;color:var(--ink3)}.open:hover{background:var(--chip);color:var(--accent)}
+.detail{grid-column:1/-1;border-top:1px dashed var(--line);margin-top:6px;padding-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;font-size:13px;color:var(--ink2);cursor:default}
+.detail h5{margin:0 0 4px;font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+.detail p{margin:0 0 6px}
+.compact .row{padding:9px 18px}.compact .tags,.compact .co{margin-bottom:0}.compact .tags{display:none}.compact .facts .k{display:none}
+.compact .conf .lab{display:none}.compact .conf .track{margin-top:4px}
+
+/* ---------- states ---------- */
+.empty{padding:70px 20px;text-align:center;color:var(--ink2)}.empty h3{margin:0 0 6px;font:600 17px var(--display);color:var(--ink)}
+.skel{height:84px;border-top:1px solid var(--line2);background:linear-gradient(90deg,transparent,var(--hover),transparent);background-size:200% 100%;animation:sh 1.4s infinite}
+@keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.banner{background:var(--mid-bg);color:var(--mid);border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:13px}
+.banner.err{background:var(--low-bg);color:var(--low)}
+.audit{margin-top:22px}.audit summary{cursor:pointer;color:var(--ink2);font-size:13px}
+.audit table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}.audit td{padding:6px 8px;border-top:1px solid var(--line2);vertical-align:top}.audit td:first-child{width:56px;font-weight:600}
+.method{margin-top:14px;color:var(--ink2);font-size:13px;max-width:900px}.method summary{cursor:pointer}
+
+/* ---------- responsive ---------- */
+.filtertoggle{display:none}
+@media (max-width:980px){
+  .wrap{grid-template-columns:1fr}.rail{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);display:none;padding:16px 24px}
+  .rail.open{display:block}.filtertoggle{display:inline-block}
+  .row{grid-template-columns:92px minmax(0,1fr) 64px;gap:12px}.row .facts{grid-column:2/3;grid-row:2}.detail{grid-template-columns:1fr}
+  .meta{display:none}.brand span{display:none}
+}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+.tabs button{font:500 13px var(--sans,inherit);padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink2);cursor:pointer}
+.tabs button .num{color:var(--ink3);margin-left:3px}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg,#fff);border-color:var(--ink)}.tabs button[aria-pressed="true"] .num{color:inherit;opacity:.7}
+.about{font-size:13px;line-height:1.4;color:var(--ink2);margin:0 0 7px;max-width:62ch}
+.tag.mode{background:#e3ecfb;color:#1f4a8a}[data-theme="dark"] .tag.mode{background:#1d2c45;color:#a9c6f5}
+.detail a{color:inherit;text-decoration:underline}.detail p{margin:0 0 4px}
+.compact .about{display:none}
+</style></head><body>
+<header class="top" id="top">
+  <div class="brand"><img src="/assets/mesa-logo.png" alt="Mesa School of Business"><span>Startup jobs</span></div>
+  <div class="meta" id="meta"></div>
+  <button class="btn filtertoggle" id="ft">Filters</button>
+  <button class="btn iconbtn" id="theme" title="Light / dark" aria-label="Toggle theme">◐</button>
+  <button class="btn primary" id="go">Refresh now</button>
+  <div class="progress"></div>
+</header>
+<div class="wrap">
+  <aside class="rail" id="rail" aria-label="Filters"></aside>
+  <main class="main">
+    <div id="banner"></div>
+    <h1 class="summary" id="sum">Loading…</h1>
+    <p class="summary-sub" id="sub"></p>
+    <div class="tabs" id="tabs"></div>
+    <div class="toolbar">
+      <div class="search"><input id="q" placeholder="Search role, company or sector" aria-label="Search"><kbd>/</kbd></div>
+      <select class="sel" id="sort" aria-label="Sort"><option value="date">Sort: newest</option><option value="comp">Sort: highest stated pay</option><option value="fund">Sort: most funding raised</option></select>
+      <div class="seg" style="width:150px" id="dens"><button data-d="comfy" aria-pressed="true">Comfortable</button><button data-d="compact" aria-pressed="false">Compact</button></div>
+      <button class="btn" id="gs" title="Copies the jobs on screen and opens a new Google Sheet to paste into">Open in Google Sheets</button>
+      <button class="btn" id="csv">Download CSV</button>
+    </div>
+    <div class="active" id="active"></div>
+    <div class="list" id="list"></div>
+    <details class="audit" id="audit"><summary id="auditsum">Why jobs were dropped</summary><table id="audittbl"></table></details>
+    <details class="method"><summary>How compensation, funding and work mode are shown</summary>
+      <p><b>Compensation</b> is only ever what the employer stated: a figure or range in the posting, or a Naukri salary band of ₹25L and above when the exact figure is hidden. There are no estimates. A job whose stated pay tops out below ₹22L is not listed; a job that does not state pay shows “Not disclosed”.</p>
+      <p><b>Funding</b> (stage, total raised, latest round, investors) comes from the company's public Tracxn or Wellfound profile, with a link to the source in each job's details.</p>
+      <p><b>Work mode</b> is Remote, Hybrid or On-site when the job board or the posting says so, otherwise “Not stated”.</p></details>
+  </main>
+</div>
+<script>
+const SN={linkedin:"LinkedIn",wellfound:"Wellfound",ycombinator:"Y Combinator",greenhouse:"Greenhouse",lever:"Lever",ashby:"Ashby",cutshort:"Cutshort",naukri:"Naukri"};
+const CITY_ORDER=["Delhi NCR","Mumbai","Bengaluru","Hyderabad","Pune"];   // Chennai, Kolkata and Ahmedabad are excluded by Mesa
+const GROUPS=["Founder's Office & CoS","Generalist","Product","Growth & Marketing","Commercial"];
+const MODES=["Remote","Hybrid","On-site","Not stated"];
+const STAGES=["Pre-seed","Seed","Series A","Series B","Series C","Series D+","Funded, stage not known","Bootstrapped / unfunded","No funding data"];
+const WITHIN=[["all","Any"],["1","24h"],["3","3d"],["7","7d"]];
+const BENCH=22;   // Mesa compensation benchmark, in lakh per year
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem("mesa."+k))??d}catch{return d}},set:(k,v)=>localStorage.setItem("mesa."+k,JSON.stringify(v))};
+
+let data={jobs:[],excluded:[]};
+const S={group:"all",comp:"all",within:"all",q:"",sort:"date",dens:LS.get("dens","comfy"),theme:LS.get("theme","light"),
+  list:false,verified:false,city:new Set(),sector:new Set(),profile:new Set(),src:new Set(),mode:new Set(),stage:new Set(),short:false,expanded:new Set(),shortlist:new Set(LS.get("short",[])),more:{}};
+document.documentElement.dataset.theme=S.theme;
+
+const cities=j=>CITY_ORDER.filter(c=>(j.locations_normalized||[]).includes(c));
+const jid=j=>j.id;
+const fmtDate=d=>{if(!d)return"–";const t=new Date(d.length<=10?d+"T00:00:00":d);return t.toLocaleDateString("en-IN",{day:"numeric",month:"short"})};
+const ageTxt=j=>{const d=j.age_days;if(d==null)return"";const s=d<1?Math.max(1,Math.round(d*24))+"h ago":Math.round(d)+"d ago";return (j.date_approx?"~":"")+s};
+const usd=v=>v>=1e9?`$${(v/1e9).toFixed(1)}B`:v>=1e6?`$${(v/1e6).toFixed(v>=1e7?0:1)}M`:`$${Math.round(v/1e3)}K`;
+const mode=j=>j.work_mode||"Not stated";
+/* compensation exactly as the employer stated it; never an estimate */
+const comp=j=>{const lo=j.pay_min_lpa,hi=j.pay_max_lpa;if(hi==null)return null;if(j.pay_band_hidden)return{txt:"₹25L+",note:"Naukri salary band (exact figure hidden)"};
+  return{txt:lo!=null&&lo!==hi?`₹${lo}–${hi}L`:`₹${hi}L`,note:"listed in the posting"}};
+const stage=j=>{const f=j.funding||{},s=(f.stage||"").toLowerCase();
+  if(/pre-?seed|angel/.test(s))return"Pre-seed";if(/^seed|pre-?series a/.test(s))return"Seed";
+  const m=s.match(/series ([a-k])/);if(m)return "abc".includes(m[1])?"Series "+m[1].toUpperCase():"Series D+";
+  if(/unfunded|bootstrap/.test(s))return"Bootstrapped / unfunded";
+  if((j.raised_usd||0)>0||j.yc_batch||/funding raised|private equity|debt|grant/.test(s))return"Funded, stage not known";
+  return"No funding data"};
+const fundTxt=j=>{const f=j.funding||{},st=stage(j),amt=f.raised_usd||j.raised_usd;
+  if(st==="No funding data")return"";const name=st==="Funded, stage not known"?(j.yc_batch?"YC "+j.yc_batch:"Funded"):st==="Bootstrapped / unfunded"?"Bootstrapped":st==="Series D+"?(f.stage||st):st;
+  return name+(amt?` · ${usd(amt)} raised`:"")};
+
+/* ----- filtering (facet counts ignore their own facet so you can see what a click would add) ----- */
+const PRED={
+  city:j=>!S.city.size||cities(j).some(c=>S.city.has(c)),
+  sector:j=>!S.sector.size||(j.sectors||[]).some(s=>S.sector.has(s)),
+  profile:j=>!S.profile.size||S.profile.has(j.profile),
+  src:j=>!S.src.size||S.src.has(j.source),
+  mode:j=>!S.mode.size||S.mode.has(mode(j)),
+  stage:j=>!S.stage.size||S.stage.has(stage(j)),
+  group:j=>S.group==="all"||j.family===S.group,
+  comp:j=>S.comp==="all"||(S.comp==="listed")===(j.pay_max_lpa!=null),
+  rest:j=>{const t=S.q.toLowerCase();
+    if(t&&!(j.title+" "+j.organization+" "+(j.sectors||[]).join(" ")+" "+(j.about||"")).toLowerCase().includes(t))return false;
+    if(S.list&&!j.target)return false;
+    if(S.verified&&j.fit==="lower")return false;
+    if(S.short&&!S.shortlist.has(jid(j)))return false;
+    if(S.within!=="all"&&!(j.age_days!=null&&j.age_days<=+S.within))return false;
+    return true}
+};
+const passes=(j,skip)=>Object.keys(PRED).every(k=>k===skip||PRED[k](j));
+const view=()=>{
+  const js=data.jobs.filter(j=>passes(j));
+  const cmpD=(a,b)=>(b.date_posted||"").localeCompare(a.date_posted||"");
+  js.sort(S.sort==="comp"?(a,b)=>(b.pay_max_lpa??-1)-(a.pay_max_lpa??-1)||cmpD(a,b):S.sort==="fund"?(a,b)=>((b.funding||{}).raised_usd||b.raised_usd||0)-((a.funding||{}).raised_usd||a.raised_usd||0)||cmpD(a,b):cmpD);
+  return js;
+};
+
+/* ----- rail ----- */
+function facet(key,label,values,countOf,limit){
+  const show=S.more[key]?values:values.slice(0,limit);
+  return `<div class="grp"><h4>${label}${S[key].size?`<button data-clear="${key}">Clear</button>`:""}</h4>`+
+    show.map(v=>{const n=countOf(v);return `<label class="opt ${n===0&&!S[key].has(v)?"zero":""}"><input type="checkbox" data-f="${key}" value="${esc(v)}" ${S[key].has(v)?"checked":""}><span>${esc(SN[v]||v)}</span><span class="n num">${n}</span></label>`}).join("")+
+    (values.length>limit?`<button class="more" data-more="${key}">${S.more[key]?"Show fewer":`Show ${values.length-limit} more`}</button>`:"")+`</div>`;
+}
+function rail(){
+  const J=data.jobs, cnt=(key,pred)=>J.filter(j=>passes(j,key)&&pred(j)).length;
+  const uniq=f=>[...new Set(J.flatMap(f))].filter(Boolean);
+  const byCount=(arr,pred)=>arr.sort((a,b)=>J.filter(j=>pred(j,b)).length-J.filter(j=>pred(j,a)).length);
+  const sectors=byCount(uniq(j=>j.sectors||[]),(j,s)=>(j.sectors||[]).includes(s)).sort((a,b)=>(a.startsWith("Other")?1:0)-(b.startsWith("Other")?1:0));
+  const profiles=byCount(uniq(j=>[j.profile]),(j,p)=>j.profile===p);
+  const srcs=Object.keys(SN).filter(s=>J.some(j=>j.source===s));
+  $("#rail").innerHTML=
+   `<div class="grp"><h4>Compensation</h4><div class="seg" style="grid-auto-flow:row">${[["all",`All jobs · ${cnt("comp",()=>true)}`],["listed",`₹${BENCH}L+ stated · ${cnt("comp",j=>j.pay_max_lpa!=null)}`],["hidden",`Not disclosed · ${cnt("comp",j=>j.pay_max_lpa==null)}`]].map(([v,l])=>`<button data-comp="${v}" aria-pressed="${S.comp===v}">${l}</button>`).join("")}</div>
+    <div class="hint">Benchmark is ₹${BENCH}L. A job whose stated pay tops out below ₹${BENCH}L is never listed.</div></div>
+    <div class="grp"><h4>Posted within</h4><div class="seg">${WITHIN.map(([v,l])=>`<button data-within="${v}" aria-pressed="${S.within===v}">${l}</button>`).join("")}</div></div>`+
+   facet("mode","Work mode",MODES.filter(m=>J.some(j=>mode(j)===m)),m=>cnt("mode",j=>mode(j)===m),4)+
+   facet("city","City",CITY_ORDER.filter(c=>J.some(j=>cities(j).includes(c))),c=>cnt("city",j=>cities(j).includes(c)),5)+
+   facet("profile","Job profile",profiles,p=>cnt("profile",j=>j.profile===p),7)+
+   facet("stage","Funding stage",STAGES.filter(s=>J.some(j=>stage(j)===s)),s=>cnt("stage",j=>stage(j)===s),9)+
+   facet("sector","Sector",sectors,s=>cnt("sector",j=>(j.sectors||[]).includes(s)),6)+
+   facet("src","Source",srcs,s=>cnt("src",j=>j.source===s),6)+
+   `<div class="grp"><label class="opt"><input type="checkbox" id="verchk" ${S.verified?"checked":""}><span>Company size verified (≤1,000)</span><span class="n num">${J.filter(j=>j.fit!=="lower").length}</span></label>
+    <label class="opt"><input type="checkbox" id="listchk" ${S.list?"checked":""}><span>On Mesa company list</span><span class="n num">${J.filter(j=>j.target).length}</span></label>
+    <label class="opt"><input type="checkbox" id="shortchk" ${S.short?"checked":""}><span>Shortlisted</span><span class="n num">${S.shortlist.size}</span></label></div>
+    <button class="btn" id="clearall" style="width:100%">Clear all filters</button>`;
+}
+
+/* ----- results ----- */
+function compBlock(j){
+  const c=comp(j);
+  return c?`<div class="conf"><div class="pct num good" style="font-size:19px">${esc(c.txt)}</div><div class="lab">${esc(c.note)}</div></div>`
+          :`<div class="conf"><div class="pct ink3" style="font-size:14px;font-weight:500">Not disclosed</div><div class="lab">ask the company</div></div>`;
+}
+function row(j){
+  const id=jid(j),open=S.expanded.has(id),L=j.locations_normalized||[],f=j.funding||{},ft=fundTxt(j),m=mode(j);
+  const logo=j.organization_logo?`<img src="${esc(j.organization_logo)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'lg',textContent:'${esc((j.organization||"?")[0]).toUpperCase()}'}))">`:`<span class="lg">${esc((j.organization||"?")[0]).toUpperCase()}</span>`;
+  const fl=(j.flags||[]).filter(x=>!/CTC not listed|Headcount unknown/.test(x));
+  const sectors=(j.sectors||[]).filter(s=>!s.startsWith("Other"));
+  return `<article class="row" data-id="${esc(id)}" aria-expanded="${open}">
+   ${compBlock(j)}
+   <div><h3 class="title"><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a></h3>
+     <div class="co">${logo}<span>${esc(j.organization)}</span>${j.headcount?`<span class="ink3">· ${esc(j.headcount)} people</span>`:""}</div>
+     ${j.about?`<p class="about">${esc(j.about)}</p>`:""}
+     <div class="tags"><span class="tag prof">${esc(j.profile||j.family)}</span>${m!=="Not stated"?`<span class="tag mode">${esc(m)}</span>`:""}${j.target?`<span class="tag" style="background:#e9f2c8;color:#4a5a0a">Mesa list</span>`:""}${sectors.map(s=>`<span class="tag">${esc(s)}</span>`).join("")}${fl.map(x=>`<span class="tag flag">${esc(x)}</span>`).join("")}</div></div>
+   <div class="facts"><div><span class="k">Posted</span><b class="num">${esc(fmtDate(j.date_posted))}</b> <span class="ink3">${esc(ageTxt(j))}${j.new?" · new":""}</span></div>
+     <div><span class="k">Where</span>${esc(L.slice(0,2).join(", "))}${L.length>2?` <span class="ink3">+${L.length-2}</span>`:""}${m!=="Not stated"?` <span class="ink3">· ${esc(m)}</span>`:""}</div>
+     <div><span class="k">Funding</span>${ft?`<b>${esc(ft)}</b>`:`<span class="ink3">No data found</span>`}</div></div>
+   <div class="act"><button class="star" data-star="${esc(id)}" aria-pressed="${S.shortlist.has(id)}" title="Shortlist" aria-label="Shortlist">${S.shortlist.has(id)?"★":"☆"}</button>
+     <a class="open" href="${esc(j.url)}" target="_blank" rel="noopener" title="Open posting" aria-label="Open posting">↗</a></div>
+   ${open?`<div class="detail"><div><h5>About the company</h5><p>${esc(j.about_long||j.about||"No description found yet.")}</p>
+       ${(j.markets||[]).length?`<h5 style="margin-top:8px">What they work on</h5><p>${esc(j.markets.join(", "))}</p>`:""}
+       ${j.website?`<p style="margin-top:6px"><a href="${esc(j.website)}" target="_blank" rel="noopener">Company website ↗</a></p>`:""}</div>
+     <div><h5>Funding</h5><p>${ft?esc(ft):"No funding data found"}${f.rounds?` · ${f.rounds} round${f.rounds>1?"s":""}`:""}</p>
+       ${f.latest_round?`<p>Latest round: ${esc(f.latest_round)}${f.latest_date?", "+esc(f.latest_date):""}</p>`:""}
+       ${f.investors?`<p>Investors: ${esc(f.investors)}</p>`:""}
+       ${f.url?`<p><a href="${esc(f.url)}" target="_blank" rel="noopener">Source: ${esc(f.source||"Tracxn")} ↗</a></p>`:""}
+       ${j.org_founded?`<p class="ink3">Founded ${esc(j.org_founded)}</p>`:""}</div>
+     <div><h5>Posting</h5><p>${esc(SN[j.source]||j.source)} · first seen ${esc((j.first_seen||"").slice(0,10)||"–")}${j.applicants?" · "+esc(j.applicants):""}</p>
+       <p>Compensation: ${j.ctc?esc(j.ctc):"not disclosed in the posting"}</p>
+       ${j.exp_min!=null?`<p>Experience asked: ${esc(j.exp_min)}+ years</p>`:""}
+       <p>Work mode: ${esc(m)} · ${esc(L.join(", "))}</p></div></div>`:""}
+  </article>`;
+}
+function render(){
+  rail();
+  const J=data.jobs,js=view();
+  const wrap=$("#list");wrap.className="list"+(S.dens==="compact"?" compact":"");
+  $("#tabs").innerHTML=[["all","All roles"],...GROUPS.map(g=>[g,g==="Founder's Office & CoS"?"Founder's Office & Chief of Staff":g])].map(([v,l])=>`<button data-group="${esc(v)}" aria-pressed="${S.group===v}">${esc(l)} <span class="num">${J.filter(j=>passes(j,"group")&&(v==="all"||j.family===v)).length}</span></button>`).join("");
+  const fresh=js.filter(j=>j.age_days!=null&&j.age_days<=2).length,cos=new Set(js.map(j=>j.organization)).size;
+  $("#sum").textContent=data.fetched_at?`${js.length} ${js.length===1?"job":"jobs"}`:"No data yet";
+  $("#sub").innerHTML=data.fetched_at?`<b class="num">${js.filter(j=>j.pay_max_lpa!=null).length}</b> state pay of ₹${BENCH}L or more · <b class="num">${js.filter(j=>/Remote|Hybrid/.test(mode(j))).length}</b> remote or hybrid · <b class="num">${js.filter(j=>fundTxt(j)).length}</b> with funding data · <b class="num">${fresh}</b> posted in the last 2 days · <b class="num">${cos}</b> companies`:"Click Refresh now to run the first scrape.";
+  const pills=[];for(const k of ["mode","city","profile","stage","sector","src"])S[k].forEach(v=>pills.push(`<span class="pill">${esc(SN[v]||v)}<button data-unset="${k}|${esc(v)}" aria-label="Remove">×</button></span>`));
+  if(S.comp!=="all")pills.push(`<span class="pill">${S.comp==="listed"?`₹${BENCH}L+ stated`:"Pay not disclosed"}<button data-unset="comp|" aria-label="Remove">×</button></span>`);
+  if(S.within!=="all")pills.push(`<span class="pill">Last ${S.within==="1"?"24h":S.within+" days"}<button data-unset="within|" aria-label="Remove">×</button></span>`);
+  $("#active").innerHTML=pills.join("");
+  wrap.innerHTML=!data.fetched_at?`<div class="empty"><h3>Nothing here yet</h3>Run the first refresh to pull LinkedIn, Naukri, Wellfound, Y Combinator and company job boards.</div>`:
+    !js.length?`<div class="empty"><h3>No jobs match these filters</h3><button class="btn" id="clear2">Clear all filters</button></div>`:js.map(row).join("");
+  const by={};(data.excluded||[]).forEach(e=>(by[e.reason]=by[e.reason]||[]).push(e));
+  $("#auditsum").textContent=`Why ${(data.excluded||[]).length} scraped jobs are not listed`;
+  $("#audittbl").innerHTML=Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([r,l])=>`<tr><td class="num">${l.length}</td><td>${esc(r)}<div class="ink3" style="font-size:12px">${l.slice(0,4).map(e=>esc(e.title+" · "+e.organization)).join("  |  ")}</div></td></tr>`).join("");
+  wire();
+}
+function status(){
+  if(!data.fetched_at){$("#meta").textContent="";return}
+  const er=Object.keys(data.errors||{}).length;
+  $("#meta").textContent=`Updated ${new Date(data.fetched_at).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})} · auto-refresh every 6h · ${data.raw_count||0} scraped, last 10 days`+(er?` · ${er} source error(s)`:"");
+}
+
+/* ----- events ----- */
+function wire(){
+  const R=$("#rail");
+  R.querySelectorAll("[data-f]").forEach(e=>e.onchange=()=>{const set=S[e.dataset.f];e.checked?set.add(e.value):set.delete(e.value);render()});
+  R.querySelectorAll("[data-clear]").forEach(e=>e.onclick=()=>{S[e.dataset.clear].clear();render()});
+  R.querySelectorAll("[data-more]").forEach(e=>e.onclick=()=>{S.more[e.dataset.more]=!S.more[e.dataset.more];render()});
+  R.querySelectorAll("[data-comp]").forEach(e=>e.onclick=()=>{S.comp=e.dataset.comp;render()});
+  R.querySelectorAll("[data-within]").forEach(e=>e.onclick=()=>{S.within=e.dataset.within;render()});
+  document.querySelectorAll("[data-group]").forEach(e=>e.onclick=()=>{S.group=e.dataset.group;render()});
+  $("#verchk").onchange=e=>{S.verified=e.target.checked;render()};
+  $("#listchk").onchange=e=>{S.list=e.target.checked;render()};
+  $("#shortchk").onchange=e=>{S.short=e.target.checked;render()};
+  $("#clearall").onclick=clearAll;const c2=$("#clear2");if(c2)c2.onclick=clearAll;
+  document.querySelectorAll("[data-unset]").forEach(e=>e.onclick=()=>{const[k,v]=e.dataset.unset.split("|");if(k==="comp")S.comp="all";else if(k==="within")S.within="all";else S[k].delete(v);render()});
+  document.querySelectorAll(".row").forEach(r=>r.onclick=ev=>{if(ev.target.closest("a,button"))return;const id=r.dataset.id;S.expanded.has(id)?S.expanded.delete(id):S.expanded.add(id);render()});
+  document.querySelectorAll("[data-star]").forEach(b=>b.onclick=()=>{const id=b.dataset.star;S.shortlist.has(id)?S.shortlist.delete(id):S.shortlist.add(id);LS.set("short",[...S.shortlist]);render()});
+}
+function clearAll(){["city","sector","profile","src","mode","stage"].forEach(k=>S[k].clear());S.short=S.list=S.verified=false;S.comp="all";S.group="all";S.within="all";S.q="";$("#q").value="";render()}
+$("#q").oninput=e=>{S.q=e.target.value;render()};
+$("#sort").onchange=e=>{S.sort=e.target.value;render()};
+document.querySelectorAll("#dens button").forEach(b=>b.onclick=()=>{S.dens=b.dataset.d;LS.set("dens",S.dens);document.querySelectorAll("#dens button").forEach(x=>x.setAttribute("aria-pressed",x===b));render()});
+document.querySelectorAll("#dens button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.d===S.dens));
+$("#theme").onclick=()=>{S.theme=S.theme==="light"?"dark":"light";document.documentElement.dataset.theme=S.theme;LS.set("theme",S.theme)};
+$("#ft").onclick=()=>$("#rail").classList.toggle("open");
+document.addEventListener("keydown",e=>{if(e.key==="/"&&document.activeElement.tagName!=="INPUT"){e.preventDefault();$("#q").focus()}});
+
+/* ----- export: the rows currently on screen ----- */
+function table(){
+  const rows=[["Posted date","Company","About the company","Role title","Role group","Job profile","Work mode","Location","Compensation (as stated)","Comp min (LPA)","Comp max (LPA)","Funding stage","Total raised (USD)","Latest round","Latest round date","Investors","Headcount","Founded","Sector","Job link","Source","On Mesa list","Company website"]];
+  view().forEach(j=>{const f=j.funding||{},c=comp(j),st=stage(j);rows.push([(j.date_posted||"").slice(0,10),j.organization,j.about||"",j.title,j.family,j.profile,mode(j),(j.locations_normalized||[]).join("; "),c?(j.pay_band_hidden?"25L+ (Naukri salary band)":j.ctc):"Not disclosed",j.pay_min_lpa??"",j.pay_max_lpa??"",st==="No funding data"?"":st==="Series D+"?(f.stage||st):st,f.raised_usd||j.raised_usd||"",f.latest_round||"",f.latest_date||"",f.investors||"",j.headcount||"",j.org_founded||"",(j.sectors||[]).join(", "),j.url,SN[j.source]||j.source,j.target?"Yes":"",j.website||""])});
+  return rows;
+}
+$("#csv").onclick=()=>{
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const blob=new Blob(["\ufeff"+table().map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`mesa_jobs_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+};
+$("#gs").onclick=async()=>{
+  const rows=table(),tsv=rows.map(r=>r.map(v=>String(v??"").replace(/[\t\r\n]+/g," ")).join("\t")).join("\n");
+  try{await navigator.clipboard.writeText(tsv)}catch(e){const ta=document.createElement("textarea");ta.value=tsv;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove()}
+  $("#banner").innerHTML=`<div class="banner">Copied ${rows.length-1} jobs. A blank Google Sheet is opening: click cell A1 and press Ctrl+V.</div>`;
+  window.open("https://sheets.new","_blank");
+};
+async function load(){
+  $("#list").innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+  try{data=await (await fetch("/api/jobs")).json();status();render()}catch(e){$("#list").innerHTML=`<div class="empty"><h3>Could not load jobs</h3>${esc(e.message)}</div>`}
+}
+async function poll(){
+  const s=await (await fetch("/api/status")).json(),b=$("#go");
+  $("#top").classList.toggle("run",!!s.running);
+  if(s.running){b.disabled=true;b.textContent="Scraping…";$("#meta").textContent=s.step||"";setTimeout(poll,3000)}
+  else{b.disabled=false;b.textContent="Refresh now";if(s.error)$("#banner").innerHTML=`<div class="banner err">${esc(s.error)}</div>`;if(window._was){await load()}window._was=false}
+}
+$("#go").onclick=async()=>{window._was=true;const r=await fetch("/api/refresh",{method:"POST"});if(r.status===409)$("#banner").innerHTML='<div class="banner">A scrape is already running (maybe the scheduled one).</div>';poll()};
+load();poll();
+</script></body></html>
