@@ -90,6 +90,11 @@ EXTRA_EDUCATION = [
     ("Sell our executive MBA courses to mid-career professionals across Bengaluru.", True, "not_stated"),
     ("Bachelor’s degree required; Master’s preferred.", True, "masters_preferred"),
     ("Hands-on experience with post-graduation admissions is not needed. BTech preferred.", True, "bachelors_only"),
+    # three sentences from real LinkedIn JDs in cache/li_detail.json
+    ("Bachelor's degree in Mechanical, Electrical, Electronics, Mechatronics, or a related Engineering discipline, and a full- time MBA or equivalent "
+     "postgraduate qualification in Marketing, Strategy, or Business Administration.", True, "bachelors_and_masters"),
+    ("Bachelor's degree from a Tier-1 institution (IITs, BITS, NITs, top commerce colleges) or an MBA from a leading business school.", True, "masters_preferred"),
+    ("Bachelor's degree or equivalent practical experience.", True, "bachelors_only"),
     # partial JDs: a master's term still counts, anything else is 'not checked'
     ("Chief of Staff to the CEO. Requirements: B.Tech from a top engineering college and", False, "not_checked"),
     ("Looking for IIM/ISB graduates with 2 years of", False, "masters_required"),

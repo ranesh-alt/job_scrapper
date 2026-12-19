@@ -40,10 +40,6 @@ def _load(ctx, which, default=None):
     return _STORE[stamp]
 
 
-def _save(ctx, which, data):
-    schema.write_json(ctx.cache / CACHE_FILES[which], data)
-
-
 def _save_added(ctx, which, added):
     """Write new records into a cache file. The file is re-read first, so records another process added meanwhile are kept."""
     if not added:

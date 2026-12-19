@@ -36,6 +36,7 @@ DEGREE_FIELD = re.compile(r"^\s+(?:business|science|arts|technology|engineering|
                           r"architecture|planning|studies|[A-Z]{2,5}\b)", re.I)
 CONNECT_AND = re.compile(r"\+|&|" + _B + r"(?:and|with|plus|along\s+with|followed\s+by|as\s+well\s+as|coupled\s+with)" + _E, re.I)
 CONNECT_OR = re.compile(r"/|,|" + _B + r"or" + _E, re.I)
+CONNECT = re.compile(CONNECT_AND.pattern + "|" + CONNECT_OR.pattern, re.I)
 ABBREV = re.compile(r"(?:\b(?:[A-Za-z]\.){1,4}|\b(?:e\.g|i\.e|etc|sr|jr|mr|mrs|ms|dr|no|yrs?|approx|min|max|vs|incl|inc|ltd|pvt|govt|dept|exp|B\.?Tech|M\.?Tech|B\.?Com|B\.?Sc|M\.?Sc)\.)$", re.I)
 
 
@@ -183,21 +184,26 @@ def assess(description, complete, rules):
         bs = [b for b in (b_rx.finditer(masked) if b_rx else [])]
         pref_all, req_all = _cues(sent)
         has_cue = bool(pref_all or req_all)
-        b_pos = [b.start() for b in bs if not _about_others(sent, b.start(), b.end(), has_cue)]
+        b_spans = [(b.start(), b.end()) for b in bs if not _about_others(sent, b.start(), b.end(), has_cue)]
+        b_pos = [a for a, _ in b_spans]
         m_pos = [m.start() for m in ms]
-        loose_grad = [g.start() for g in re.finditer(_B + r"graduates?" + _E, masked, re.I)       # 'Graduate / MBA': an alternative, not a rules term
-                      if not re.search(r"#\s*$", masked[:g.start()])]                                # ... but 'IIM graduates' is the candidate, not an alternative
+        loose_grad = [(g.start(), g.end()) for g in re.finditer(_B + r"graduates?" + _E, masked, re.I)      # 'Graduate / MBA': an alternative, not a rules term
+                      if not re.search(r"#\s*$", masked[:g.start()])]                                       # ... but 'IIM graduates' is the candidate, not an alternative
         for m in ms:
             if _about_others(sent, m.start(), m.end(), has_cue):
                 continue
             strength = _strength(sent, m.start(), m_pos, b_pos)
             link = None
-            near = [p for p in b_pos + loose_grad if abs(p - m.start()) <= 90]
+            near = [sp for sp in b_spans + loose_grad if abs(sp[0] - m.start()) <= 300]
             if near:
-                p = min(near, key=lambda x: abs(x - m.start()))
-                between = masked[min(p, m.start()):max(p, m.start())]
-                between = re.sub(r"^[#A-Za-z.']+", "", between)             # drop the first term itself
-                link = "and" if CONNECT_AND.search(between) else ("or" if CONNECT_OR.search(between) else None)
+                p = min(near, key=lambda sp: abs(sp[0] - m.start()))
+                # the joining word closest to the master's term decides: '..., Electrical or a related discipline, and a full-time MBA' is 'and'
+                if p[0] < m.start():
+                    joins = list(CONNECT.finditer(masked[p[1]:m.start()]))
+                    j = joins[-1] if joins else None
+                else:
+                    j = CONNECT.search(masked[m.end():p[0]])
+                link = None if not j else ("and" if CONNECT_AND.fullmatch(j.group()) else "or")
             if strength == "preferred":
                 found.append((1, n, "masters_preferred", sent))
             elif link == "or":
