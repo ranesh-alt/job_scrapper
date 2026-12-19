@@ -181,14 +181,16 @@
 
   "pacing": {
     "_note": "Hard limits so a logged-in account behaves like a careful person. Adapters must stop for the day at the first captcha, checkpoint, 'unusual activity' page or 429, and report status 'blocked'. No retries against a block.",
+    "block_cooldown_hours": 12,
+    "_block_note": "After a wall, captcha, checkpoint or 429 a board is left completely alone (searches, job pages, company pages) for this many hours, across runs and restarts.",
     "linkedin":  {"logged_in":  {"max_searches_per_run": 12, "max_job_views_per_day": 80, "max_company_views_per_day": 40, "delay_seconds": [8, 20], "long_pause_every": 12, "long_pause_seconds": [60, 150]},
                   "logged_out": {"max_searches_per_run": 10, "max_job_views_per_day": 120, "max_company_views_per_day": 80, "delay_seconds": [3, 7]}},
     "naukri":    {"max_pages_per_run": 80, "delay_seconds": [2, 5]},
     "iimjobs":   {"max_pages_per_run": 30, "max_job_views_per_day": 80, "delay_seconds": [5, 12]},
-    "instahyre": {"max_pages_per_run": 30, "max_job_views_per_day": 80, "delay_seconds": [5, 12]},
+    "instahyre": {"max_pages_per_run": 40, "max_job_views_per_day": 120, "delay_seconds": [5, 12]},
     "cutshort":  {"max_pages_per_run": 60, "delay_seconds": [1, 3]},
-    "wellfound": {"max_pages_per_run": 80, "delay_seconds": [2, 4]},
-    "ycombinator": {"max_pages_per_run": 30, "delay_seconds": [1, 2]},
+    "wellfound": {"max_pages_per_run": 80, "max_job_views_per_day": 80, "max_company_views_per_day": 60, "delay_seconds": [2, 4]},
+    "ycombinator": {"max_pages_per_run": 30, "max_job_views_per_day": 60, "delay_seconds": [1, 2]},
     "company_board": {"max_pages_per_run": 300, "delay_seconds": [0.3, 1]},
     "tracxn":    {"max_pages_per_run": 12, "delay_seconds": [6, 12]},
     "ambitionbox": {"max_pages_per_run": 60, "delay_seconds": [2, 4]}
