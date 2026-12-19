@@ -73,7 +73,7 @@ Things I could not settle from `rules.json`; I implemented the most defensible r
    "Manager Business Development" (no dash), "Business Development Lead", "Business Development Head", "General Manager - Business Development",
    "Strategic Account Manager" / "Strategic Accounts Manager", "Enterprise Account Manager", "National Account Manager", "Partnership and Alliance Lead",
    "Product Operations Lead", "Senior Manager - Program Management", "Marketing Head", "Head - Growth".
-5. **"Sales Manager" is the noisiest phrase**: 184 of the 510 matched real titles are row 10, many of them traditional field sales
+5. **"Sales Manager" is the noisiest phrase**: 184 of the 511 matched real titles are row 10, many of them traditional field sales
    ("Area Sales Manager", "sales manager - building material", "Regional sales manager (Shuttering Plyboard)"). The company and CTC checks
    will remove most; if not, a `quality_guards` entry for row 10 would.
 6. **Loose spec phrases that pass as written**: "Business Operations Executive" and "Executive Assistant To CEO - Business Operations & Sales"
