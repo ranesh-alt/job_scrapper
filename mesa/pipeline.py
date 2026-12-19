@@ -64,7 +64,7 @@ def invariants(jobs, ctx):
     return bad
 
 
-def run(ctx=None, only=None, build_batch=True):
+def run(ctx=None, only=None, build_batch=True, resume=False):
     if not _acquire():
         raise RuntimeError("A run is already in progress.")
     PROGRESS.update(running=True, started=schema.now_iso(), finished=None, error=None, log=[])
@@ -74,7 +74,14 @@ def run(ctx=None, only=None, build_batch=True):
         health = {"started_at": schema.now_iso(), "finished_at": None, "today": ctx.today.isoformat(), "boards": {}, "funnel": {}, "errors": []}
 
         _log("Reading job boards ...")
-        results = sources.run(ctx, only=only)
+        ckpt = ctx.cache / "last_fetch.json"
+        saved = schema.read_json(ckpt, None) if resume else None
+        if saved and saved.get("today") == ctx.today.isoformat() and saved.get("only") == only and time.time() - saved.get("at", 0) < 4 * 3600:
+            results = saved["results"]
+            _log("Resuming from the board results fetched earlier in this run window (no board is re-read)")
+        else:
+            results = sources.run(ctx, only=only)
+            schema.write_json(ckpt, {"at": time.time(), "today": ctx.today.isoformat(), "only": only, "results": results})   # a crash after this point does not cost a re-scrape
         raw = {}
         for key, r in results.items():
             health["boards"][key] = {k: v for k, v in r.items() if k != "jobs"}
@@ -160,6 +167,6 @@ if __name__ == "__main__":
     if "--only" in sys.argv:
         only = sys.argv[sys.argv.index("--only") + 1].split(",")
     try:
-        run(only=only, build_batch="--no-batch" not in sys.argv)
+        run(only=only, build_batch="--no-batch" not in sys.argv, resume="--resume" in sys.argv)
     except Exception as e:
         print(f"FAILED: {e}"); sys.exit(1)
