@@ -1,0 +1,157 @@
+{
+  "_about": "Golden cases taken from docs/SPEC.md and docs/DECISIONS.md. Each module's tests must load the section it owns and pass every case. If a case looks wrong, do NOT edit it: write the disagreement in docs/notes/<your agent>.md and the integrator will rule.",
+
+  "titles": [
+    {"t": "Founder's Office", "role": "founders_office"}, {"t": "Founders Office - Strategy", "role": "founders_office"}, {"t": "Associate, Founder's Office", "role": "founders_office", "level": "Junior"},
+    {"t": "Office of the CEO", "role": "founders_office"}, {"t": "Manager - Office of the Founder", "role": "founders_office"},
+    {"t": "Chief of Staff", "role": "chief_of_staff", "level": "Senior"}, {"t": "Chief of Staff to CEO", "role": "chief_of_staff"}, {"t": "CoS - Founder's Office", "role": "chief_of_staff", "_why": "both match; tie on length is impossible here: 'Founder's Office' is longer, so founders_office is also acceptable", "role_any": ["chief_of_staff", "founders_office"]},
+    {"t": "Entrepreneur in Residence", "role": "eir"}, {"t": "EIR - New Business", "role": "eir"},
+    {"t": "Strategy Manager", "role": "strategy"}, {"t": "Corporate Strategy Associate", "role": "strategy"}, {"t": "Strategy and Operations Lead", "role": "strategy"},
+    {"t": "Strategy & Planning Manager", "role": "strategy"}, {"t": "BizOps Manager", "role": "strategy"}, {"t": "Business Operations Manager", "role": "strategy", "_why": "longest phrase wins over 'Business Operations' (row 6)"},
+    {"t": "Program Manager", "role": "program_manager", "level": "Mid"}, {"t": "Programme Manager - Expansion", "role": "program_manager"}, {"t": "Business Program Manager", "role": "program_manager"},
+    {"t": "Operations Manager", "role": "operations_manager"}, {"t": "Business Operations Associate", "role": "operations_manager", "level": "Junior"}, {"t": "City Manager - Pune", "role": "operations_manager"},
+    {"t": "Category Manager", "role": "operations_manager"}, {"t": "Ops Manager", "role": "operations_manager"},
+    {"t": "Revenue Manager", "role": "revenue"}, {"t": "Revenue Operations Lead", "role": "revenue"}, {"t": "RevOps Manager", "role": "revenue"}, {"t": "Revenue Growth Manager", "role": "revenue"},
+    {"t": "Associate Product Manager", "role": "product_manager", "level": "Junior"}, {"t": "APM", "role": "product_manager", "level": "Junior"}, {"t": "Product Manager", "role": "product_manager", "level": "Mid"},
+    {"t": "Senior Product Manager", "role": "product_manager", "level": "Senior"}, {"t": "Lead Product Manager", "role": "product_manager", "level": "Senior"}, {"t": "Group Product Manager", "role": "product_manager", "level": "Senior"},
+    {"t": "Product Manager - Growth", "role": "product_manager"},
+    {"t": "Growth Manager", "role": "growth_marketing"}, {"t": "Growth Lead", "role": "growth_marketing", "level": "Senior"}, {"t": "Marketing Manager", "role": "growth_marketing"}, {"t": "Brand Manager", "role": "growth_marketing"},
+    {"t": "Product Marketing Manager", "role": "growth_marketing", "_why": "must not be read as Product Manager"}, {"t": "Performance Marketing Manager", "role": "growth_marketing"},
+    {"t": "Head of Growth", "role": "growth_marketing", "level": "Senior"}, {"t": "Growth Marketing Manager", "role": "growth_marketing"},
+    {"t": "Business Development Manager", "role": "bd_partnerships"}, {"t": "Partnerships Manager", "role": "bd_partnerships"}, {"t": "Strategic Partnerships Lead", "role": "bd_partnerships"},
+    {"t": "Alliances Manager", "role": "bd_partnerships"}, {"t": "Key Account Manager", "role": "bd_partnerships"}, {"t": "Key Accounts Manager", "role": "bd_partnerships", "_why": "'Accounts' exclude must not fire on Key Accounts"},
+    {"t": "Enterprise Sales Manager", "role": "bd_partnerships"}, {"t": "Sales Manager", "role": "bd_partnerships"},
+    {"t": "PRODUCT MANAGER", "role": "product_manager"}, {"t": "chief of staff", "role": "chief_of_staff"},
+
+    {"t": "Finance Manager", "role": null, "why": "exclude"}, {"t": "Accounts Manager", "role": null, "why": "exclude"}, {"t": "FP&A Manager", "role": null, "why": "exclude"},
+    {"t": "Product Designer", "role": null, "why": "no_match_or_exclude"}, {"t": "UI/UX Designer", "role": null, "why": "no_match_or_exclude"}, {"t": "Software Engineer", "role": null, "why": "no_match_or_exclude"},
+    {"t": "Sales Engineer", "role": null, "why": "no_match_or_exclude"}, {"t": "GTM Engineer", "role": null, "why": "no_match_or_exclude"},
+    {"t": "Technical Product Manager", "role": null, "why": "exclude"}, {"t": "Technical Program Manager", "role": null, "why": "exclude"}, {"t": "TPM - Payments", "role": null, "why": "exclude"},
+    {"t": "Product Manager - Technical", "role": null, "why": "exclude"}, {"t": "Voice TPM", "role": null, "why": "exclude"},
+    {"t": "HR Operations Manager", "role": null, "why": "exclude"}, {"t": "Talent Acquisition Program Manager", "role": null, "why": "exclude"}, {"t": "Recruiter", "role": null, "why": "no_match_or_exclude"},
+    {"t": "Customer Support Operations Manager", "role": null, "why": "exclude"}, {"t": "Customer Service Manager", "role": null, "why": "no_match_or_exclude"}, {"t": "Telecaller", "role": null, "why": "no_match_or_exclude"},
+    {"t": "Inside Sales Manager", "role": null, "why": "exclude"}, {"t": "Field Sales Manager", "role": null, "why": "exclude"}, {"t": "Inside Sales Executive", "role": null, "why": "no_match_or_exclude"},
+    {"t": "Growth Manager Intern", "role": null, "why": "exclude"}, {"t": "Product Manager Internship", "role": null, "why": "exclude"}, {"t": "Management Trainee - Strategy Manager", "role": null, "why": "exclude"},
+    {"t": "Finance Program Manager", "role": null, "why": "exclude"}, {"t": "Marketing Manager - Financial Services", "role": "growth_marketing", "_why": "'Financial Services' is a sector, not the Finance function; only the whole word Finance / Financial Analyst excludes"},
+    {"t": "International Partnerships Manager", "role": "bd_partnerships", "_why": "'Intern' must match as a whole word only"},
+    {"t": "Director of Product", "role": null, "why": "above_range"}, {"t": "VP Product", "role": null, "why": "above_range"}, {"t": "Director - Strategic Partnerships", "role": null, "why": "above_range"},
+    {"t": "Vice President, Business Strategy", "role": null, "why": "above_range"}, {"t": "Chief Marketing Officer", "role": null, "why": "no_match_or_above_range"}, {"t": "AVP - Growth Manager", "role": null, "why": "above_range"},
+    {"t": "Head of Product", "role": null, "why": "no_match_or_above_range"}, {"t": "Head of Strategy and Operations", "role": null, "why": "above_range", "_why": "'Head of' only qualifies in row 9"},
+    {"t": "Head of Business Development Manager", "role": null, "why": "above_range"},
+    {"t": "Data Scientist", "role": null, "why": "no_match_or_exclude"}, {"t": "Business Development Executive", "role": null, "why": "no_match"}, {"t": "Product Owner", "role": null, "why": "no_match"},
+    {"t": "Strategy Consultant", "role": null, "why": "no_match"}, {"t": "Account Executive", "role": null, "why": "no_match"}, {"t": "Store Manager", "role": null, "why": "no_match"},
+    {"t": "Chaos Engineer", "role": null, "why": "no_match_or_exclude"}, {"t": "Because Marketing Coordinator", "role": null, "why": "no_match", "_why": "'CoS' must match as a whole word, not inside 'Because'"}
+  ],
+
+  "title_review": [
+    {"t": "Hotel Operations Manager", "role": "operations_manager", "status": "review", "_why": "quality guard: frontline operations"},
+    {"t": "Warehouse Operations Manager", "role": "operations_manager", "status": "review"},
+    {"t": "Store Operations Manager", "role": "operations_manager", "status": "review"},
+    {"t": "Principal Product Manager", "role": "product_manager", "status": "review", "_why": "above Group PM is unclear in the spec"},
+    {"t": "Operations Manager", "role": "operations_manager", "status": "pass"}
+  ],
+
+  "business_analyst": [
+    {"t": "Business Analyst", "jd": "You will work with the founders on strategy, market sizing and cross-functional operations projects.", "status": "pass", "role": "strategy"},
+    {"t": "Business Analyst", "jd": "Write SQL queries, maintain Tableau dashboards and weekly MIS reporting.", "status": "fail"},
+    {"t": "Business Analyst", "jd": "", "status": "review"}
+  ],
+
+  "locations": [
+    {"raw": ["Bengaluru, Karnataka, India"], "status": "pass", "locations": ["Bengaluru"]}, {"raw": ["Bangalore Urban"], "status": "pass", "locations": ["Bengaluru"]},
+    {"raw": ["Gurugram, Haryana, India"], "status": "pass", "locations": ["Delhi NCR"]}, {"raw": ["Noida"], "status": "pass", "locations": ["Delhi NCR"]}, {"raw": ["New Delhi"], "status": "pass", "locations": ["Delhi NCR"]},
+    {"raw": ["Mumbai", "Navi Mumbai"], "status": "pass", "locations": ["Mumbai"]}, {"raw": ["Hyderabad, Telangana"], "status": "pass", "locations": ["Hyderabad"]}, {"raw": ["Pune"], "status": "pass", "locations": ["Pune"]},
+    {"raw": ["Chennai"], "status": "fail"}, {"raw": ["Kolkata, West Bengal"], "status": "fail"}, {"raw": ["Ahmedabad"], "status": "fail"},
+    {"raw": ["Chennai", "Bengaluru"], "status": "pass", "locations": ["Bengaluru"]},
+    {"raw": ["Indore"], "status": "fail"}, {"raw": ["Jaipur"], "status": "fail"}, {"raw": ["Lucknow"], "status": "fail"}, {"raw": ["Patna"], "status": "fail"}, {"raw": ["Bhopal"], "status": "fail"},
+    {"raw": ["Remote"], "status": "pass", "locations": ["Remote"]}, {"raw": ["India (Remote)"], "status": "pass", "locations": ["Remote"]}, {"raw": ["Remote - India"], "status": "pass", "locations": ["Remote"]},
+    {"raw": ["Remote, United States"], "status": "fail"}, {"raw": ["San Francisco, CA"], "status": "fail"}, {"raw": ["Dubai"], "status": "fail"}, {"raw": ["Singapore"], "status": "fail"},
+    {"raw": ["Hybrid - Hyderabad"], "status": "pass", "locations": ["Hyderabad"], "work_mode": "Hybrid"},
+    {"raw": ["India"], "status": "unknown", "_why": "country only, no city and not marked remote: cannot confirm a Tier-1 city"},
+    {"raw": [], "status": "unknown"},
+    {"raw": ["Punjab"], "status": "fail", "_why": "'Pune' must not match inside other words; Punjab is not Pune"}
+  ],
+
+  "ctc": [
+    {"text": "", "status": "pass", "display": "Not listed"},
+    {"text": "₹25L - ₹35L", "status": "pass", "min": 25, "max": 35}, {"text": "25-40 LPA + equity + bonus", "status": "pass", "min": 25, "max": 40},
+    {"text": "₹15L - ₹25 L", "status": "pass", "min": 15, "max": 25, "_why": "top of range reaches 20"}, {"text": "₹18L – ₹30L • 0.0% – 1.0%", "status": "pass", "min": 18, "max": 30},
+    {"text": "20 LPA", "status": "pass", "min": 20, "max": 20}, {"text": "CTC 20-28 lakhs per annum", "status": "pass", "min": 20, "max": 28},
+    {"text": "₹4,000,000.00/yr - ₹6,000,000.00/yr", "status": "pass", "min": 40, "max": 60}, {"text": "₹2,800,000.00/yr - ₹3,000,000.00/yr", "status": "pass", "min": 28, "max": 30},
+    {"text": "₹12L - ₹18L", "status": "fail", "min": 12, "max": 18}, {"text": "8-12 LPA", "status": "fail"}, {"text": "Upto 10 Lacs", "status": "fail", "max": 10}, {"text": "19.5 LPA", "status": "fail"},
+    {"text": "₹400K - ₹600K INR", "status": "fail", "min": 4, "max": 6},
+    {"text": "$15k – $30k • 0.0% – 1.0%", "status": "pass", "_why": "USD at 85: 12.75 - 25.5 LPA, top reaches 20", "max": 25.5},
+    {"text": "₹1000–1500", "status": "pass", "display": "Not listed", "_why": "not an annual salary: treat as not listed"},
+    {"text": "Not disclosed", "status": "pass", "display": "Not listed"}, {"text": "Competitive", "status": "pass", "display": "Not listed"},
+    {"text": "Backed by ₹21M in pre-seed funding from StartupTN", "status": "pass", "display": "Not listed", "_why": "a funding sentence is not a salary"},
+    {"text": "", "hidden_band": "25L+", "status": "pass", "min": 25, "display": "25L+ (salary band, exact figure hidden)"}
+  ],
+
+  "age": [
+    {"posted_days_ago": 0, "status": "pass"}, {"posted_days_ago": 3, "status": "pass"}, {"posted_days_ago": 7, "status": "pass"}, {"posted_days_ago": 8, "status": "fail"}, {"posted_days_ago": 30, "status": "fail"},
+    {"posted_days_ago": null, "status": "fail", "_why": "no post date: cannot go in a batch"},
+    {"posted_days_ago": 2, "is_repost": true, "original_days_ago": 20, "status": "fail"}, {"posted_days_ago": 2, "is_repost": true, "original_days_ago": 5, "status": "pass"},
+    {"posted_days_ago": 2, "is_repost": true, "original_days_ago": null, "status": "pass", "note": "repost"}
+  ],
+
+  "education": [
+    {"jd": "MBA from a Tier 1 institute required. 3-5 years of experience.", "complete": true, "outcome": "masters_required"},
+    {"jd": "Bachelor's degree required; MBA preferred.", "complete": true, "outcome": "masters_preferred"},
+    {"jd": "Education: B.Tech + MBA from a premier institute.", "complete": true, "outcome": "bachelors_and_masters"},
+    {"jd": "PGDM / MBA with 2 years in consulting.", "complete": true, "outcome": "masters_required"},
+    {"jd": "Post-graduate degree in management is a plus.", "complete": true, "outcome": "masters_preferred"},
+    {"jd": "Bachelor's degree in any discipline. 2+ years in sales.", "complete": true, "outcome": "bachelors_only"},
+    {"jd": "Any graduate with strong communication skills.", "complete": true, "outcome": "bachelors_only"},
+    {"jd": "B.Tech from a Tier 1 college. Strong analytical skills.", "complete": true, "outcome": "bachelors_only"},
+    {"jd": "We are looking for a hustler who loves zero-to-one problems. 3+ years of experience.", "complete": true, "outcome": "not_stated"},
+    {"jd": "You will master our product and train the team.", "complete": true, "outcome": "not_stated", "_why": "'master' as a verb is not a degree"},
+    {"jd": "Manage the MBA hiring programme for campus.", "complete": true, "outcome": "not_stated", "_why": "mentions MBA but not as a requirement for the candidate; acceptable alternatives listed", "outcome_any": ["not_stated", "masters_preferred"]},
+    {"jd": "", "complete": false, "outcome": "not_checked"},
+    {"jd": "About us: we are a fintech startup…", "complete": false, "outcome": "not_checked", "_why": "truncated JD with no degree term is not_checked, not not_stated"},
+    {"jd": "MBA preferred. About us: we are a fintech startup…", "complete": false, "outcome": "masters_preferred", "_why": "a master's term found in a partial JD still counts"}
+  ],
+
+  "agency": [
+    {"company": "ABC Consultants", "industry": "Staffing and Recruiting", "jd": "", "signals": 2, "status": "fail"},
+    {"company": "Laksh Human Resource", "industry": null, "jd": "Our client, a leading fintech, is hiring a Program Manager.", "signals_min": 1, "status_any": ["fail", "review"]},
+    {"company": "TalentBridge Staffing", "industry": null, "jd": "Hiring for one of our clients in Bengaluru.", "signals": 2, "status": "fail"},
+    {"company": "Acme Labs", "industry": "Software Development", "jd": "Join Acme Labs to build payments infrastructure.", "signals": 0, "status": "pass"},
+    {"company": "Acme Labs", "industry": "Software Development", "jd": "Confidential search for a leading unicorn.", "signals": 1, "status": "review", "_why": "one signal and no website check possible in a unit test"},
+    {"company": "Praxis Global Alliance", "industry": "Business Consulting and Services", "jd": "", "signals": 0, "status": "pass", "_why": "management consulting is not hiring; 'Consulting' is only in the industry, not the name"},
+    {"company": "Bain Consulting Group", "industry": null, "jd": "", "signals": 1, "website_sells_hiring": false, "status": "pass", "_why": "one signal + website sells something other than hiring = keep"},
+    {"company": "Talentedge Search", "industry": null, "jd": "", "signals_min": 1, "website_sells_hiring": true, "status": "fail"},
+    {"company": "Searchlight Health", "industry": "Hospitals and Health Care", "jd": "", "signals": 0, "status": "pass", "_why": "name terms match whole words only"}
+  ],
+
+  "company": [
+    {"company": "Acme Labs", "headcount": 120, "founded": 2019, "status": "pass"}, {"company": "Acme Labs", "headcount": 1000, "founded": 2015, "status": "pass"},
+    {"company": "Acme Labs", "headcount": 1001, "founded": 2015, "status": "fail"}, {"company": "Acme Labs", "headcount": 4500, "status": "fail"},
+    {"company": "Zomato", "headcount": 6000, "status": "pass", "_why": "scaled startup"}, {"company": "Swiggy", "headcount": 5400, "status": "pass"}, {"company": "Blinkit", "headcount": 3000, "status": "pass"},
+    {"company": "Meesho", "headcount": 1900, "status": "pass"}, {"company": "CRED", "headcount": 1200, "status": "pass"},
+    {"company": "Amazon", "headcount": 800, "status": "fail", "_why": "MNC list wins even if a wrong small headcount was scraped"}, {"company": "Amazon Web Services (AWS)", "status": "fail"},
+    {"company": "HDFC Bank", "status": "fail"}, {"company": "Tata Consultancy Services", "status": "fail"}, {"company": "Infosys", "status": "fail"}, {"company": "IndiGo (InterGlobe Aviation)", "status": "fail"},
+    {"company": "EY", "on_mesa_list": true, "status": "fail", "_why": "the Mesa list never overrides the MNC list"}, {"company": "Deloitte", "status": "fail"},
+    {"company": "Olatech Labs", "headcount": 40, "status": "pass", "_why": "'Ola' must match the whole company name, not a prefix of another name"}, {"company": "Hero Vired", "headcount": 300, "status_any": ["pass", "unknown"], "_why": "'Hero' in the legacy list must not match Hero Vired"},
+    {"company": "Citizen Labs", "headcount": 30, "status": "pass", "_why": "'Citi' must not match Citizen"}, {"company": "Targetbay", "headcount": 60, "status": "pass"},
+    {"company": "Acme Labs", "headcount": 200, "company_type": "Public Company", "status": "fail"}, {"company": "Acme Labs", "headcount": 200, "company_type": "Government Agency", "status": "fail"},
+    {"company": "Old Mills Pvt Ltd", "headcount": 300, "founded": 1978, "status": "fail", "_why": "legacy corporate: founded before 2000 and not a scaled startup"},
+    {"company": "Acme Labs", "headcount": 300, "industry": "Banking", "status": "fail"}, {"company": "Acme Labs", "headcount": 300, "industry": "IT Services and IT Consulting", "status": "fail"},
+    {"company": "Unknown Startup", "status": "unknown", "_why": "nothing verified: unknown, never pass"},
+    {"company": "Unknown Startup", "on_mesa_list": true, "status": "unknown", "note": "On Mesa list", "_why": "the list is a signal, not proof of size"},
+    {"company": "Acme Labs", "headcount": null, "funding_stage": "Series A", "founded": 2021, "status_any": ["pass", "unknown"], "_why": "funded and young but headcount unverified; either is acceptable if the note says headcount not verified"}
+  ],
+
+  "dedupe": [
+    {"a": ["Acme Labs", "Product Manager"], "b": ["Acme Labs Pvt. Ltd.", "Product Manager"], "same": true},
+    {"a": ["Acme Labs", "Product Manager"], "b": ["ACME LABS", "product manager "], "same": true},
+    {"a": ["Leucine - AI for Pharma", "Enterprise Sales Manager"], "b": ["Leucine", "Enterprise Sales Manager"], "same": true},
+    {"a": ["Acme Labs", "Product Manager"], "b": ["Acme Labs", "Senior Product Manager"], "same": false},
+    {"a": ["Acme Labs", "Product Manager"], "b": ["Acme Health", "Product Manager"], "same": false},
+    {"a": ["Acme Labs", "Product Manager - Payments"], "b": ["Acme Labs", "Product Manager (Payments)"], "same": true}
+  ],
+
+  "output_row": {
+    "columns": ["Company", "Role title", "Role family", "Level", "Location", "Posted date", "Age on sourcing day", "CTC", "Education asked", "Headcount band", "Funding stage", "Source board", "Link", "Notes"],
+    "_note": "Role family holds one of the 10 role names (spec: 'One of the 10 roles in the keyword map'). Posted date is YYYY-MM-DD. CTC is as listed or 'Not listed'. Education asked is 'Master's/MBA required', 'Master's/MBA preferred', 'Not stated' or 'Not checked'. Headcount band and Funding stage say 'Not found' when unknown. Rows are sorted by posted date, newest first."
+  }
+}

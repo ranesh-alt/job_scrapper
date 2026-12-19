@@ -1,0 +1,200 @@
+{
+  "_about": "Single source of truth for the Mesa job-sourcing rules. The scraper, the checks, the dashboard and the tests all read this file. Source: Mesa spec of 19 Dec 2026 plus the decisions approved the same day (docs/SPEC.md). Keys starting with _ are notes.",
+  "version": "2026-12-19",
+
+  "batch": {
+    "size": 20,
+    "min_boards": 4,
+    "max_per_board": 8,
+    "max_per_company": 2,
+    "_note": "size and min_boards are from the spec. max_per_board and max_per_company are additions so one board or one company cannot fill a batch."
+  },
+
+  "schedule": {"scrape_every_hours": 6, "batch": "daily"},
+
+  "post_age": {
+    "max_days": 7,
+    "_note": "Hard cap. A repost whose original date is older than 7 days fails. A posting with no readable post date fails (every row must carry a post date)."
+  },
+
+  "ctc": {
+    "min_lpa": 20,
+    "rule": "top_of_range",
+    "not_listed": "pass",
+    "usd_inr": 85,
+    "_note": "Fail only when the listed figure, or the top of the listed range, is below 20 LPA. Not listed passes and the CTC column says 'Not listed'."
+  },
+
+  "experience": {
+    "max_years": null,
+    "_note": "The spec sets no experience cap, so none is applied (approved decision 4). Years asked are recorded and used for Level."
+  },
+
+  "locations": {
+    "allowed": {
+      "Bengaluru": ["bengaluru", "bangalore", "bengaluru east", "bangalore urban", "bengaluru urban"],
+      "Mumbai": ["mumbai", "navi mumbai", "thane", "mumbai suburban", "mumbai metropolitan region"],
+      "Delhi NCR": ["delhi", "new delhi", "gurugram", "gurgaon", "noida", "greater noida", "ghaziabad", "faridabad", "delhi ncr", "ncr"],
+      "Hyderabad": ["hyderabad", "secunderabad"],
+      "Pune": ["pune", "pimpri", "pimpri-chinchwad"]
+    },
+    "remote_india": {
+      "label": "Remote",
+      "patterns": ["remote", "work from home", "wfh", "work from anywhere", "anywhere in india", "pan india"],
+      "_note": "Remote counts only when the role is open across India (location says India, or names no country). Remote roles limited to another country fail."
+    },
+    "excluded_by_mesa": ["chennai", "kolkata", "calcutta", "ahmedabad", "gandhinagar"],
+    "_note": "The spec lists Chennai, Kolkata and Ahmedabad as Tier 1; Mesa removed them (approved decision 1). A role listed in several cities passes if at least one is allowed, and only the allowed cities are shown. Everything else (Tier 2/3 cities, outside India) fails."
+  },
+
+  "roles": [
+    {"n": 1, "id": "founders_office", "family": "Generalist / Business", "role": "Founder's Office", "level_band": "Senior", "default_level": "Senior",
+     "titles": ["Founder's Office", "Founders Office", "Office of the CEO", "Office of the Founder"],
+     "extra_titles": ["Founders' Office", "Founder Office", "Founder's Staff", "CEO's Office", "CEO Office"]},
+    {"n": 2, "id": "chief_of_staff", "family": "Generalist / Business", "role": "Chief of Staff", "level_band": "Senior", "default_level": "Senior",
+     "titles": ["Chief of Staff", "CoS", "Chief of Staff to CEO"],
+     "extra_titles": ["Chief-of-Staff"]},
+    {"n": 3, "id": "eir", "family": "Generalist / Business", "role": "Entrepreneur in Residence", "level_band": "Senior", "default_level": "Senior",
+     "titles": ["Entrepreneur in Residence", "EIR"],
+     "extra_titles": ["Entrepreneur-in-Residence"]},
+    {"n": 4, "id": "strategy", "family": "Generalist / Business", "role": "Strategy", "level_band": "Senior", "default_level": "Senior",
+     "titles": ["Strategy Manager", "Business Strategy", "Strategy and Operations", "Strategy & Planning", "Corporate Strategy", "BizOps", "Business Operations Manager"],
+     "extra_titles": ["Strategy & Operations", "Strategy and Planning", "Strategy Lead", "Manager - Strategy", "Manager, Strategy", "Strategy Associate", "Biz Ops", "Strategic Initiatives"]},
+    {"n": 5, "id": "program_manager", "family": "Generalist / Business", "role": "Program Manager", "level_band": "Junior–Mid", "default_level": "Mid",
+     "titles": ["Program Manager", "Business Program Manager", "Programme Manager"],
+     "extra_titles": []},
+    {"n": 6, "id": "operations_manager", "family": "Generalist / Business", "role": "Operations Manager", "level_band": "Junior–Mid", "default_level": "Mid",
+     "titles": ["Operations Manager", "Business Operations", "Ops Manager", "City Manager", "Category Manager"],
+     "extra_titles": ["Manager - Operations", "Manager, Operations", "City Head", "City Lead"]},
+    {"n": 7, "id": "revenue", "family": "Generalist / Business", "role": "Revenue", "level_band": "Junior–Mid", "default_level": "Mid",
+     "titles": ["Revenue Manager", "Revenue Operations", "RevOps", "Revenue Growth Manager"],
+     "extra_titles": ["Rev Ops"]},
+    {"n": 8, "id": "product_manager", "family": "Product", "role": "Product Manager", "level_band": "APM to Lead", "default_level": "Mid",
+     "titles": ["Associate Product Manager", "APM", "Product Manager", "Senior Product Manager", "Lead Product Manager", "Group Product Manager"],
+     "extra_titles": ["Product Lead"]},
+    {"n": 9, "id": "growth_marketing", "family": "Marketing", "role": "Growth and Marketing", "level_band": "Junior–Senior", "default_level": "Mid",
+     "titles": ["Growth Manager", "Growth Lead", "Marketing Manager", "Brand Manager", "Product Marketing Manager", "Performance Marketing Manager", "Head of Growth"],
+     "extra_titles": ["Head of Marketing", "Marketing Lead", "Brand Lead", "Performance Marketing Lead", "Manager - Growth", "Manager, Growth"]},
+    {"n": 10, "id": "bd_partnerships", "family": "Sales and Partnerships", "role": "BD and Partnerships", "level_band": "Junior–Senior", "default_level": "Mid",
+     "titles": ["Business Development Manager", "Partnerships Manager", "Strategic Partnerships", "Alliances Manager", "Key Account Manager", "Enterprise Sales Manager", "Sales Manager"],
+     "extra_titles": ["Partnerships Lead", "Partnership Manager", "Key Accounts Manager", "Strategic Alliances", "Manager - Partnerships", "Manager, Partnerships", "Manager - Business Development"]}
+  ],
+  "_roles_note": "'titles' are the spec's Search titles, used exactly. 'extra_titles' are close variants added during the build (set use_extra_titles to false to match the spec strictly). Matching is case-insensitive on whole words/phrases; apostrophes and hyphens are ignored. If a title matches several roles the longest matching phrase wins, then the lower row number.",
+  "use_extra_titles": true,
+
+  "exclude_title_terms": ["Finance", "Financial Analyst", "Finance Analyst", "Accounts", "FP&A", "Designer", "UI", "UX", "Engineer", "Developer", "SDE", "Data Scientist",
+                          "Technical Product Manager", "Technical Program Manager", "TPM", "Technical", "Recruiter", "Talent Acquisition", "HR", "Customer Support",
+                          "Customer Service", "Telecaller", "Inside Sales Executive", "Field Sales Executive", "Inside Sales", "Field Sales", "Intern", "Internship", "Trainee"],
+  "exclude_title_exceptions": {
+    "Accounts": ["Key Accounts", "Strategic Accounts", "Enterprise Accounts", "National Accounts", "Named Accounts"],
+    "_note": "'Accounts' means finance/accounting. 'Key Accounts Manager' is the row-10 role, so it is not excluded. 'Technical', 'Inside Sales' and 'Field Sales' come from the spec's boolean NOT lists."
+  },
+
+  "seniority": {
+    "above_range_terms": ["Director", "VP", "Vice President", "AVP", "SVP", "EVP", "President", "CXO", "CEO", "COO", "CMO", "CFO", "CTO", "CPO", "CRO", "Chief", "Managing Director"],
+    "above_range_exceptions": ["Chief of Staff", "Office of the CEO", "CEO's Office", "CEO Office", "to the CEO", "to CEO"],
+    "head_of_allowed_role_ids": ["growth_marketing"],
+    "review_terms": ["Principal", "Staff Product Manager"],
+    "_note": "Director / VP / C-level titles are above range in every family. 'Head of ...' qualifies only in Marketing and Growth (row 9). Product stops at Group PM."
+  },
+
+  "level": {
+    "junior_terms": ["Associate", "Junior", "Jr", "APM", "Assistant Manager"],
+    "senior_terms": ["Senior", "Sr", "Lead", "Head", "Group", "Principal"],
+    "years": {"junior_max": 2, "mid_max": 5},
+    "_note": "Order: title terms, then years asked in the JD (0-2 Junior, 3-5 Mid, 6+ Senior), then the role's default_level."
+  },
+
+  "business_analyst": {
+    "titles": ["Business Analyst"],
+    "role_id": "strategy",
+    "keep_jd_terms": ["strategy", "strategic", "operations", "business planning", "go-to-market", "market sizing", "founder", "p&l", "cross-functional"],
+    "drop_jd_terms": ["sql", "tableau", "power bi", "dashboard", "reporting", "mis", "etl", "data pipeline", "python"],
+    "_note": "Qualifies only when the JD describes strategy or ops work, not SQL or reporting work. With no JD text it goes to the review queue."
+  },
+
+  "education": {
+    "masters_terms": ["MBA", "M.B.A", "PGDM", "PGP", "PGDBM", "Master's", "Masters", "Master of", "post-graduate", "postgraduate", "post graduate", "post-graduation", "M.Tech", "MS degree", "premier b-school", "tier 1 b-school", "tier-1 b-school", "top b-school", "IIM", "ISB", "XLRI"],
+    "bachelors_terms": ["Bachelor's", "Bachelors", "Bachelor of", "B.Tech", "BTech", "B.E.", "BBA", "B.Com", "BCom", "B.Sc", "undergraduate degree", "graduate degree", "graduation", "any graduate", "graduate in any", "degree in"],
+    "outcomes": {"masters_required": "pass", "masters_preferred": "pass", "bachelors_and_masters": "pass", "not_stated": "pass", "not_checked": "unknown", "bachelors_only": "fail"},
+    "_note": "bachelors_only = the JD names a bachelor's-level degree and no master's/MBA term. not_stated = the JD names no degree. not_checked = the full JD could not be read (never reported as a pass)."
+  },
+
+  "company": {
+    "max_headcount": 1000,
+    "min_founded_year": 2000,
+    "scaled_startups": ["Zomato", "Eternal", "Blinkit", "Swiggy", "Instamart", "Zepto", "Meesho", "CRED", "Razorpay", "PhonePe", "Groww", "Zerodha", "Nykaa", "Lenskart",
+                        "Urban Company", "Ola", "Ola Electric", "Rapido", "Dream11", "Dream Sports", "upGrad", "PhysicsWallah", "Physics Wallah", "Unacademy", "Cars24", "Spinny",
+                        "Delhivery", "PolicyBazaar", "PB Fintech", "Paytm", "Pine Labs", "BharatPe", "OYO", "boAt", "Mamaearth", "Honasa", "Licious", "Udaan", "ShareChat",
+                        "Freshworks", "Postman", "BrowserStack", "InMobi", "Glance", "Darwinbox", "Innovaccer", "Chargebee", "Juspay", "Acko", "Pocket FM", "Kuku FM", "Country Delight",
+                        "Cult.fit", "Curefit", "PharmEasy", "Apna", "Vedantu", "Eruditus", "Infra.Market", "OfBusiness", "Zetwerk", "Moglix", "ElasticRun", "BlackBuck", "Shadowfax",
+                        "Ather Energy", "Porter", "Shiprocket", "Purplle", "FirstCry", "MPL", "Games24x7", "Khatabook", "CoinDCX", "CoinSwitch", "Navi", "slice", "Jupiter",
+                        "NoBroker", "Livspace", "HomeLane", "Wakefit", "Rebel Foods", "Captain Fresh", "DeHaat", "Ninjacart", "Sugar Cosmetics", "MyGate", "Whatfix", "Druva", "Icertis",
+                        "MoEngage", "CleverTap", "LeadSquared", "Zolve", "KreditBee", "Kissht", "Stable Money", "Scapia", "Snabbit", "Pronto"],
+    "legacy_or_mnc": ["Amazon", "Google", "Microsoft", "Meta", "Apple", "Uber", "IBM", "Oracle", "SAP", "Cisco", "Intel", "Adobe", "Salesforce", "Dell", "HP", "Hewlett Packard", "Nvidia", "Qualcomm",
+                      "Walmart", "Flipkart", "Myntra", "Target", "PayPal", "Visa", "Mastercard", "JPMorgan", "Goldman Sachs", "Morgan Stanley", "Barclays", "Citi", "HSBC", "Deutsche Bank",
+                      "Standard Chartered", "HDFC", "ICICI", "Axis Bank", "Kotak", "Yes Bank", "SBI", "Bajaj", "Tata", "Reliance", "Jio", "Adani", "Aditya Birla", "Mahindra", "Godrej", "ITC",
+                      "Larsen & Toubro", "L&T", "Vedanta", "JSW", "Hindustan Unilever", "HUL", "Nestle", "Procter & Gamble", "P&G", "Siemens", "Bosch", "Philips", "Samsung", "LG", "Sony",
+                      "Accenture", "Capgemini", "Deloitte", "EY", "Ernst & Young", "KPMG", "PwC", "McKinsey", "BCG", "Bain", "Infosys", "TCS", "Wipro", "HCL", "Tech Mahindra", "Cognizant",
+                      "LTIMindtree", "Mphasis", "Genpact", "Teleperformance", "Concentrix", "IndiGo", "Air India", "Vistara", "SpiceJet", "Airtel", "Vodafone", "Vi", "Emerson", "Honeywell",
+                      "Applied Materials", "Flutter Entertainment", "JioHotstar", "Hotstar", "Hero", "Maruti", "Apollo Hospitals", "Fortis", "Max Healthcare"],
+    "legacy_industries": ["Banking", "Airlines and Aviation", "IT Services and IT Consulting", "Outsourcing and Offshoring Consulting", "Government Administration", "Insurance", "Oil and Gas", "Telecommunications"],
+    "drop_company_types": ["Public Company", "Government Agency", "Nonprofit", "Educational", "Self-Employed"],
+    "_note": "Keep: startups and new-age founder-led companies up to 1,000 people, plus the scaled_startups list at any size. Drop: MNCs, legacy corporates, PSUs. A company on Mesa's own list (Desktop/Company Names.xlsx) is tagged 'On Mesa list' and counts as a startup signal, but it never overrides legacy_or_mnc (that list contains Amazon, EY and Capgemini). Headcount or type that could not be verified is 'unknown', never a silent pass."
+  },
+
+  "agency": {
+    "drop_at_signals": 2,
+    "name_terms": ["Consultants", "Consultant", "Consulting", "Consultancy", "Staffing", "Placement", "Placements", "Manpower", "Recruitment", "Recruiters", "HR Solutions", "HR Services", "Talent", "Search", "Headhunters", "Executive Search"],
+    "industries": ["Staffing and Recruiting", "Human Resources Services", "Human Resources"],
+    "jd_phrases": ["our client", "for a leading", "hiring for one of", "confidential", "on behalf of our client", "client of ours", "one of our clients"],
+    "website_terms": ["recruitment", "staffing", "executive search", "talent acquisition services", "placement services", "hire talent", "hiring solutions", "rpo", "manpower"],
+    "many_roles": {"min_open_roles": 15, "min_unrelated_cities_or_industries": 4},
+    "_note": "Five signals: (1) name term, (2) LinkedIn industry, (3) JD phrase or company not named, (4) many open roles across unrelated industries or cities, (5) website sells hiring services. Two or more = drop. Exactly one = open the company website: if it sells something other than hiring, keep; if it cannot be checked, send to the review queue."
+  },
+
+  "quality_guards": {
+    "frontline_ops_terms": ["hotel", "store", "restaurant", "warehouse", "plant", "site", "branch", "facility", "facilities", "kitchen", "clinic", "housekeeping", "payroll", "call center", "call centre", "fleet", "shift", "property"],
+    "applies_to_role_ids": ["operations_manager", "program_manager"],
+    "action": "review",
+    "_note": "Not in the spec. Carried over from Mesa's 18 Dec review ('Hotel Operations Manager' must not appear). These titles go to the review queue instead of a batch."
+  },
+
+  "boards": {
+    "wellfound":  {"label": "Wellfound", "login": "optional", "priority": 1},
+    "iimjobs":    {"label": "IIMJobs", "login": "required", "priority": 2},
+    "linkedin":   {"label": "LinkedIn", "login": "optional", "priority": 3},
+    "instahyre":  {"label": "Instahyre", "login": "required", "priority": 4},
+    "cutshort":   {"label": "Cutshort", "login": "optional", "priority": 5},
+    "naukri":     {"label": "Naukri", "login": "optional", "priority": 6},
+    "ycombinator": {"label": "Y Combinator", "login": "none", "priority": 7},
+    "company_board": {"label": "Company careers page", "login": "none", "priority": 8, "_note": "Greenhouse / Lever / Ashby boards of known startups. Not in the spec's list; counts as a board."}
+  },
+
+  "boolean_strings": {
+    "Generalist": "(\"Founder's Office\" OR \"Founders Office\" OR \"Chief of Staff\" OR \"Entrepreneur in Residence\" OR \"Strategy Manager\" OR \"Strategy and Operations\" OR \"BizOps\" OR \"Program Manager\" OR \"Operations Manager\" OR \"Category Manager\" OR \"Revenue Manager\" OR \"Revenue Operations\") NOT (Technical OR Engineer OR Finance OR Recruiter OR Intern)",
+    "Product": "(\"Associate Product Manager\" OR \"Product Manager\" OR \"Senior Product Manager\" OR \"Lead Product Manager\" OR \"Group Product Manager\") NOT (Technical OR Director OR VP OR Intern)",
+    "Marketing": "(\"Growth Manager\" OR \"Growth Lead\" OR \"Marketing Manager\" OR \"Brand Manager\" OR \"Product Marketing Manager\" OR \"Performance Marketing\" OR \"Head of Growth\") NOT (Designer OR Intern OR Executive)",
+    "Sales/Partnerships": "(\"Business Development Manager\" OR \"Partnerships Manager\" OR \"Strategic Partnerships\" OR \"Alliances\" OR \"Key Account Manager\" OR \"Enterprise Sales Manager\") NOT (Telecaller OR \"Inside Sales\" OR \"Field Sales\" OR Intern)"
+  },
+  "linkedin_past_week_param": "f_TPR=r604800",
+
+  "pacing": {
+    "_note": "Hard limits so a logged-in account behaves like a careful person. Adapters must stop for the day at the first captcha, checkpoint, 'unusual activity' page or 429, and report status 'blocked'. No retries against a block.",
+    "linkedin":  {"logged_in":  {"max_searches_per_run": 12, "max_job_views_per_day": 80, "max_company_views_per_day": 40, "delay_seconds": [8, 20], "long_pause_every": 12, "long_pause_seconds": [60, 150]},
+                  "logged_out": {"max_searches_per_run": 60, "max_job_views_per_day": 120, "max_company_views_per_day": 80, "delay_seconds": [3, 7]}},
+    "naukri":    {"max_pages_per_run": 80, "delay_seconds": [2, 5]},
+    "iimjobs":   {"max_pages_per_run": 30, "max_job_views_per_day": 80, "delay_seconds": [5, 12]},
+    "instahyre": {"max_pages_per_run": 30, "max_job_views_per_day": 80, "delay_seconds": [5, 12]},
+    "cutshort":  {"max_pages_per_run": 60, "delay_seconds": [1, 3]},
+    "wellfound": {"max_pages_per_run": 80, "delay_seconds": [2, 4]},
+    "ycombinator": {"max_pages_per_run": 30, "delay_seconds": [1, 2]},
+    "company_board": {"max_pages_per_run": 300, "delay_seconds": [0.3, 1]},
+    "tracxn":    {"max_pages_per_run": 12, "delay_seconds": [6, 12]},
+    "ambitionbox": {"max_pages_per_run": 60, "delay_seconds": [2, 4]}
+  },
+
+  "output_columns": ["Company", "Role title", "Role family", "Level", "Location", "Posted date", "Age on sourcing day", "CTC", "Education asked", "Headcount band", "Funding stage", "Source board", "Link", "Notes"],
+  "headcount_bands": ["1-10", "11-50", "51-200", "201-500", "501-1,000", "1,001-5,000", "5,001-10,000", "10,001+"],
+  "funding_stages": ["Bootstrapped", "Pre-seed", "Seed", "Series A", "Series B", "Series C", "Series D", "Late stage", "Public", "Not found"]
+}
