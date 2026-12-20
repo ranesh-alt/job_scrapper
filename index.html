@@ -110,7 +110,13 @@ select.sel{border:1px solid var(--line);border-radius:8px;background:var(--panel
 
 /* ---------- qualified: rail + list ---------- */
 .wrap{display:grid;grid-template-columns:256px minmax(0,1fr);gap:22px;align-items:start}
-.rail{position:sticky;top:118px;max-height:calc(100vh - 130px);overflow:auto;padding:2px 10px 20px 2px}
+.rail{display:flex;flex-direction:column;gap:2px;padding:2px 6px 20px 2px}
+.rail details.grp{border-bottom:1px solid var(--line2);padding:8px 0;margin:0}.rail details.grp:last-of-type{border-bottom:0}
+.rail summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);padding:2px 0}
+.rail summary::-webkit-details-marker{display:none}.rail summary::before{content:"▸";font-size:10px;transition:transform .15s}.rail details[open]>summary::before{transform:rotate(90deg)}
+.rail summary .on{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:600;color:var(--accent)}
+.rail .opts{padding-top:4px}.rail .seg{display:flex;flex-direction:column;gap:2px;width:100%}.rail .seg button{display:flex;align-items:center;gap:8px;text-align:left}
+.tag.unc{background:var(--unk-bg,var(--chip));color:var(--unk,var(--ink2));border:1px dashed var(--unk-line,var(--line))}
 .grp{margin-bottom:18px;border:0;padding:0;min-width:0}
 .grp legend,.grp h4{padding:0;margin:0 0 6px;font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);display:flex;justify-content:space-between;width:100%}
 .linkbtn{all:unset;cursor:pointer;color:var(--accent);font-size:12.5px;text-transform:none;letter-spacing:0;font-weight:500;text-decoration:underline;text-underline-offset:2px}
@@ -119,7 +125,7 @@ select.sel{border:1px solid var(--line);border-radius:8px;background:var(--panel
 .opt input{accent-color:var(--accent);width:15px;height:15px;margin:0;flex:none}
 .opt .n{margin-left:auto;color:var(--ink3);font-size:12px}
 .opt.zero span{color:var(--ink3)}
-.rail .seg{display:grid;width:100%}
+
 .quick{display:flex;flex-wrap:wrap;gap:6px}
 .quick button{font:500 13px var(--sans);padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink2);cursor:pointer}
 .quick button .num{color:var(--ink3);margin-left:3px}
@@ -156,7 +162,7 @@ select.sel{border:1px solid var(--line);border-radius:8px;background:var(--panel
 .ib:hover{background:var(--chip);color:var(--ink)}.ib:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .ib.star[aria-pressed="true"]{color:#b97f00}:root[data-theme="dark"] .ib.star[aria-pressed="true"]{color:#f0c14b}
 .ib.exp span{display:block;transition:transform .15s}.ib.exp[aria-expanded="true"] span{transform:rotate(180deg)}
-.detail{grid-column:1/-1;border-top:1px dashed var(--line);margin-top:4px;padding-top:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.5fr);gap:26px;font-size:13px;color:var(--ink2);cursor:default}
+.detail{grid-column:1/-1;border-top:1px dashed var(--line);margin-top:4px;padding-top:14px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:26px;font-size:13px;color:var(--ink2);cursor:default}
 .detail h5{margin:0 0 6px;font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
 .detail p{margin:0 0 5px;overflow-wrap:anywhere}.detail p b{color:var(--ink);font-weight:600}
 .detail h5:not(:first-child){margin-top:14px}
@@ -232,7 +238,7 @@ dialog .dbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
 }
 @media (max-width:1000px){
   .wrap{grid-template-columns:minmax(0,1fr)}
-  .rail{position:static;max-height:none;display:none;padding:14px 16px}.rail.open{display:block}
+  .rail{display:none;padding:14px 16px}.rail.open{display:flex}
   .rail.panelish{background:var(--panel);border:1px solid var(--line);border-radius:12px}
   .filtertoggle{display:inline-flex}
   .cols{grid-template-columns:minmax(0,1fr)}
@@ -258,7 +264,6 @@ dialog .dbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
   <button type="button" class="btn primary" id="go">Refresh now</button>
   <div class="progress" aria-hidden="true"><i></i></div>
 </header>
-<div class="ribbon" id="ribbon" hidden>Sample data: these are made-up jobs for testing the dashboard, not real openings.</div>
 <nav class="tabbar" aria-label="Views"><div class="tabbar-in">
   <div class="tabs" id="tabs" role="tablist" aria-label="Views"></div>
   <div class="search"><input id="q" type="search" placeholder="Search role, company or notes" aria-label="Search jobs" autocomplete="off"><kbd aria-hidden="true">/</kbd></div>
@@ -407,11 +412,10 @@ function star(j){const on=S.shortlist.has(j.id);
     onclick:()=>{on?S.shortlist.delete(j.id):S.shortlist.add(j.id);LS.set("short",[...S.shortlist]);render()}},on?"★":"☆")}
 function toggleRow(id){S.expanded.has(id)?S.expanded.delete(id):S.expanded.add(id);render()}
 function checkSummary(j){
-  const cs=j.checks||[],unk=cs.filter(c=>c.status==="unknown"),rev=cs.filter(c=>c.status==="review");
-  if(rev.length)return st("review",plural(rev.length,"check")+" needs a look");
-  if(unk.length){const e=st("unknown",`${unk.length} of ${D.rules.checks.length||8} could not be checked`);e.title="Could not check: "+unk.map(c=>SHORT_CHECK[c.id]||c.id).join(", ");return e}
-  return st("pass",`All ${cs.length} checks passed`);
-}
+  const unk=(j.checks||[]).filter(c=>c.status==="unknown");
+  if(!unk.length)return null;
+  const e=h("span",{class:"tag unc"},"Could not confirm: "+unk.map(c=>(SHORT_CHECK[c.id]||c.id).toLowerCase()).join(", "));
+  e.title=unk.map(c=>c.detail).filter(Boolean).join(" · ");return e}
 function checksList(j){
   return h("ul",{class:"checks"},D.rules.checks.map(c=>{const got=checkOf(j,c.id),s=got?got.status:"none";
     return h("li",null,st(STATUS_WORD[s]?s:"unknown"),h("div",null,h("div",{class:"lab"},c.label),
@@ -435,8 +439,7 @@ function detail(j){
   if(j.applicants)posting.push(h("p",{class:"muted"},j.applicants));
   return h("div",{class:"detail",id:"d-"+cssId(j.id)},
     h("div",null,h("h5",null,"About the company"),about,h("h5",null,"The post"),posting),
-    h("div",null,h("h5",null,"Funding"),fund),
-    h("div",null,h("h5",null,"The eight checks"),checksList(j)));
+    h("div",null,h("h5",null,"Funding"),fund));
 }
 const cssId=s=>String(s).replace(/[^A-Za-z0-9_-]/g,"_");
 function jobRow(j,kind){
@@ -454,13 +457,14 @@ function jobRow(j,kind){
       h("button",{type:"button",class:"btn","data-fk":"drop:"+j.id,onclick:()=>decide(j,"drop")},"Drop"),
       h("span",{class:"hintline"},"Keep lets it into batches; Drop removes it for good.")):null,
     kind==="review"?h("div",{class:"why"},reviews.length?reviews.map(c=>h("div",null,h("b",null,"Why a person needs to look: "),c.detail||"The rules call this one borderline.",h("span",{class:"whychk"},` (${SHORT_CHECK[c.id]||c.id})`))):h("div",null,"Marked for review; no reason was recorded.")):null,
-    (j.notes||[]).length?h("div",{class:"notes"},h("b",null,"Notes: "),j.notes.join("; ")):null);
+    (()=>{const unk=(j.checks||[]).filter(c=>c.status==="unknown").map(c=>c.detail),n=(j.notes||[]).filter(x=>!/^(CTC not listed|On Mesa list)/i.test(x)&&!unk.some(d=>d&&(x.includes(d)||d.includes(x.replace(/^[^:]*:\s*/,"")))));
+      return n.length?h("div",{class:"notes"},h("b",null,"Notes: "),n.join("; ")):null})());
   const row=h("article",{class:"row"+(open?" open":""),"data-id":j.id,onclick:e=>{if(e.target.closest("a,button,input,.detail"))return;if(String(getSelection()))return;toggleRow(j.id)}},
     main,
     h("div",{class:"facts f1"},fact("Where · work mode",[loc,loc===m?null:h("span",{class:"muted"}," · "+m)]),fact("Posted",[fmtDay(j.posted_at)||"Not found",j.age_days!=null?h("span",{class:"muted"}," · "+ageTxt(j.age_days)):null])),
     h("div",{class:"facts f2"},fact("CTC",ctcOf(j),nf(ctcOf(j))),fact("Education asked",eduLabel(j),nf(eduLabel(j)))),
     h("div",{class:"facts f3"},fact("Headcount",bandOf(j),nf(bandOf(j))),fact("Funding",stageOf(j),nf(stageOf(j)))),
-    h("div",{class:"act"},star(j),h("button",{type:"button",class:"ib exp","aria-expanded":String(open),"aria-controls":"d-"+cssId(j.id),"aria-label":(open?"Hide details: ":"Show details and checks: ")+j.title+" at "+j.company,title:open?"Hide details":"Show details and the eight checks","data-fk":"exp:"+j.id,onclick:()=>toggleRow(j.id)},h("span",{"aria-hidden":"true"},"▾"))),
+    h("div",{class:"act"},star(j),h("button",{type:"button",class:"ib exp","aria-expanded":String(open),"aria-controls":"d-"+cssId(j.id),"aria-label":(open?"Hide details: ":"Show details: ")+j.title+" at "+j.company,title:open?"Hide details":"Show company and funding details","data-fk":"exp:"+j.id,onclick:()=>toggleRow(j.id)},h("span",{"aria-hidden":"true"},"▾"))),
     open?detail(j):null);
   return row;
 }
@@ -472,27 +476,35 @@ const problemNote=()=>D.problem?h("div",{class:"note fail"},h("span",{class:"ico
 
 /* ================= view: all qualified jobs ================= */
 function rail(){
-  const Q=byVerdict("qualified"),cnt=(k,pred)=>Q.filter(j=>passes(j,k)&&pred(j)).length;
-  const box=(fk,label,n,checked,on,zero)=>h("label",{class:"opt"+(zero?" zero":"")},h("input",{type:"checkbox",checked,"data-fk":fk,onchange:on}),h("span",null,label),h("span",{class:"n num"},n));
-  const groups=FACETS.map(f=>{
-    const present=new Set(Q.flatMap(f.of).filter(Boolean)),vals=[...f.all()];
-    present.forEach(v=>{if(!vals.includes(v))vals.push(v)});
-    const show=vals.filter(v=>f.always||present.has(v)||S.f[f.k].has(v));
-    if(!show.length)return null;
-    return h("fieldset",{class:"grp"},h("legend",null,f.label,S.f[f.k].size?h("button",{type:"button",class:"linkbtn","data-fk":"clr:"+f.k,"aria-label":"Clear "+f.label+" filter",onclick:()=>{S.f[f.k].clear();render()}},"Clear"):null),
-      show.map(v=>{const n=cnt(f.k,j=>f.of(j).includes(v)),on=S.f[f.k].has(v);
-        return box(`f:${f.k}:${v}`,f.name?f.name(v):v,n,on,e=>{e.target.checked?S.f[f.k].add(v):S.f[f.k].delete(v);S.limit=150;render()},n===0&&!on)}));
-  });
-  const seg=(label,key,opts,countOf)=>h("fieldset",{class:"grp"},h("legend",null,label),h("div",{class:"seg"},opts.map(([v,l])=>h("button",{type:"button","aria-pressed":String(S[key]===v),"data-fk":`s:${key}:${v}`,title:`${countOf(v)} jobs`,onclick:()=>{S[key]=v;S.limit=150;render()}},l))));
+  const Q=usableQ(),cnt=(k,pred)=>Q.filter(j=>passes(j,k)&&pred(j)).length;
+  S.railOpenGrp=S.railOpenGrp||new Set(["role","city","within"]);S.railMore=S.railMore||new Set();
+  const box=(fk,label,n,checked,on)=>h("label",{class:"opt"},h("input",{type:"checkbox",checked,"data-fk":fk,onchange:on}),h("span",null,label),h("span",{class:"n num"},n));
+  const grp=(key,label,active,body)=>{const d=h("details",{class:"grp",open:(S.railOpenGrp.has(key)||!!active)||null},
+      h("summary",{"data-fk":"g:"+key},label,active?h("span",{class:"on"},active):null),h("div",{class:"opts"},body));
+    d.addEventListener("toggle",()=>{d.open?S.railOpenGrp.add(key):S.railOpenGrp.delete(key)});return d};
+  const LIMIT=6;
+  const facet=f=>{
+    const vals=[...new Set([...f.all(),...Q.flatMap(f.of).filter(Boolean)])].map(v=>[v,cnt(f.k,j=>f.of(j).includes(v))])
+      .filter(([v,n])=>n>0||S.f[f.k].has(v)).sort((a,b)=>f.always&&f.k!=="role"&&f.k!=="city"?0:b[1]-a[1]);
+    if(!vals.length)return null;
+    const more=S.railMore.has(f.k),shown=more?vals:vals.slice(0,LIMIT);
+    return grp(f.k,f.label,S.f[f.k].size?String(S.f[f.k].size):"",[
+      shown.map(([v,n])=>box(`f:${f.k}:${v}`,f.name?f.name(v):v,n,S.f[f.k].has(v),e=>{e.target.checked?S.f[f.k].add(v):S.f[f.k].delete(v);S.limit=150;render()})),
+      vals.length>LIMIT?h("button",{type:"button",class:"linkbtn","data-fk":"more:"+f.k,onclick:()=>{more?S.railMore.delete(f.k):S.railMore.add(f.k);render()}},more?"Show fewer":`Show all ${vals.length}`):null,
+      S.f[f.k].size?h("div",null,h("button",{type:"button",class:"linkbtn","data-fk":"clr:"+f.k,onclick:()=>{S.f[f.k].clear();render()}},"Clear")):null]);
+  };
+  const radio=(key,label,opts,countOf)=>grp(key,label,S[key]!=="all"?"1":"",h("div",{class:"seg"},opts.map(([v,l])=>h("button",{type:"button","aria-pressed":String(S[key]===v),"data-fk":`s:${key}:${v}`,onclick:()=>{S[key]=v;S.limit=150;render()}},l,h("span",{class:"num",style:"margin-left:auto;opacity:.7"},countOf(v))))));
+  const F=Object.fromEntries(FACETS.map(f=>[f.k,f]));
   return h("aside",{class:"rail panelish"+(S.railOpen?" open":""),id:"rail","aria-label":"Filters"},
-    groups.slice(0,1),
-    seg("Posted within","within",WITHIN,v=>cnt("within",j=>v==="all"||(j.age_days!=null&&j.age_days<=+v))),
-    seg("CTC","ctc",[["all","Any"],["listed","Listed"],["hidden","Not listed"]],v=>cnt("ctc",j=>v==="all"||(v==="listed")===!!(j.ctc||{}).listed)),
-    groups.slice(1),
-    h("fieldset",{class:"grp"},h("legend",null,"More"),
+    facet(F.role),
+    facet(F.city),
+    radio("within","Posted within",WITHIN,v=>cnt("within",j=>v==="all"||(j.age_days!=null&&j.age_days<=+v))),
+    radio("ctc","CTC",[["all","Any"],["listed","Listed"],["hidden","Not listed"]],v=>cnt("ctc",j=>v==="all"||(v==="listed")===!!(j.ctc||{}).listed)),
+    facet(F.mode),facet(F.level),facet(F.stage),facet(F.edu),facet(F.src),
+    grp("more","More",(S.mesa||S.short)?"on":"",[
       box("f:mesa","On Mesa list",cnt("mesa",j=>!!prof(j).on_mesa_list),S.mesa,e=>{S.mesa=e.target.checked;render()}),
-      box("f:short","Shortlisted",cnt("short",j=>S.shortlist.has(j.id)),S.short,e=>{S.short=e.target.checked;render()})),
-    h("button",{type:"button",class:"btn",style:"width:100%","data-fk":"clearall",disabled:!filtersOn(),onclick:clearFilters},"Clear all filters"));
+      box("f:short","Shortlisted",cnt("short",j=>S.shortlist.has(j.id)),S.short,e=>{S.short=e.target.checked;render()})]),
+    filtersOn()?h("button",{type:"button",class:"btn",style:"width:100%;margin-top:10px","data-fk":"clearall",onclick:clearFilters},"Clear all filters"):null);
 }
 function pills(){
   const out=[],pill=(label,off)=>out.push(h("span",{class:"pill"},label,h("button",{type:"button","aria-label":"Remove filter: "+label,onclick:()=>{off();render()}},"×")));
@@ -521,7 +533,7 @@ function viewQualified(){
     :h("div",{class:"panel empty"},h("h3",null,"No jobs match these filters"),h("p",null,"Try removing a filter or clearing the search box."),h("button",{type:"button",class:"btn",onclick:clearFilters},"Clear all filters"));
   return[
     head("All qualified jobs",h("span",{class:"muted num",id:"showing","aria-live":"polite"},js.length===Q.length?plural(Q.length,"job"):`Showing ${js.length} of ${Q.length}`)),
-    h("p",{class:"sub"},"Every job here passed the checks. A job can qualify with a check that could not be done (for example, the full job description was not readable); that is always shown, never counted as a pass. CTC is shown only as the employer listed it. Jobs already sent in a batch are marked and left out of downloads."),
+    h("p",{class:"sub"},"Live openings that meet Mesa's standard. CTC is shown only as the employer listed it. Anything we could not confirm is flagged on the job. Jobs already sent in a batch are marked and left out of downloads."),
     staleNote(),problemNote(),
     old?h("p",{class:"hintline"},`${plural(old,"job")} hidden because ${old===1?"it is":"they are"} now older than ${(D.rules.post_age||{}).max_days||7} days.`):null,
     h("div",{class:"wrap"},rail(),h("div",null,
@@ -794,7 +806,6 @@ function render(){
   else{v.replaceChildren();add(v,VIEWS[S.tab]())}
   const r=$("#rail");if(r)r.scrollTop=railTop;
   if(fk){const el=v.querySelector(`[data-fk="${CSS.escape(fk)}"]`);if(el&&!el.disabled)el.focus({preventScroll:true})}
-  $("#ribbon").hidden=!D.fixture;
   document.querySelectorAll("#dens button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.d===S.dens)));
   const s=D.status,H=D.health,goBtn=$("#go");
   $("#top").classList.toggle("run",!!s.running);goBtn.disabled=!!s.running;goBtn.textContent=s.running?"Refreshing…":"Refresh now";
