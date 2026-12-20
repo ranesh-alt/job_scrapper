@@ -7,3 +7,6 @@ __pycache__/
 *.log
 legacy_logs/
 logs/
+
+.vercel
+.env*
