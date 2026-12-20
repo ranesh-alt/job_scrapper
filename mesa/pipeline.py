@@ -217,15 +217,6 @@ def run(ctx=None, only=None, build_batch=True, resume=False):
                 j.setdefault("_error", "Could not be processed (enrichment stopped)")
 
         # founders from top colleges (rules.json > founders): never rejects; feeds the batch preference, the tag and the filter
-        # company details still missing (what it does, website, founded, size, funding stage) from web search, then the company check again
-        try:
-            from .enrich import websearch
-            live = [j for j in alive if not _failed(j)]
-            _log(f"Company details: filling gaps by web search for {len({j.get('company') for j in live})} companies ...")
-            health["web_details"] = websearch.run(live, ctx)
-            errors += [f"web details: {e}" for e in health["web_details"].get("errors", [])]
-        except Exception as e:
-            errors.append(f"web details stopped: {type(e).__name__}: {str(e)[:200]}")
         try:
             from .enrich import founders
             live = [j for j in alive if not _failed(j)]
@@ -234,6 +225,15 @@ def run(ctx=None, only=None, build_batch=True, resume=False):
             errors += [f"founders: {e}" for e in health["founders"].get("errors", [])]
         except Exception as e:
             errors.append(f"founders lookup stopped: {type(e).__name__}: {str(e)[:200]}")
+        # company research with Claude (web search): what it does, size, funding, investors, founders and their colleges
+        try:
+            from .enrich import claude_research
+            live = [j for j in alive if not _failed(j)]
+            _log(f"Company research with Claude for {len({j.get('company') for j in live})} companies (new ones only; others from the 30-day cache) ...")
+            health["claude_research"] = claude_research.run(live, ctx)
+            errors += [f"claude research: {e}" for e in health["claude_research"].get("errors", [])[:10]]
+        except Exception as e:
+            errors.append(f"claude research stopped: {type(e).__name__}: {str(e)[:200]}")
 
         # check 8: duplicates. Best copy of an opening first, so the weaker copy is the one marked duplicate.
         prio = {k: b.get("priority", 99) for k, b in ctx.rules["boards"].items()}

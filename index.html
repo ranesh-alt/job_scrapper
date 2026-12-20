@@ -477,7 +477,7 @@ function jobRow(j,kind){
       h("button",{type:"button",class:"btn","data-fk":"drop:"+j.id,onclick:()=>decide(j,"drop")},"Drop"),
       h("span",{class:"hintline"},"Keep lets it into batches; Drop removes it for good.")):null,
     kind==="review"?h("div",{class:"why"},reviews.length?reviews.map(c=>h("div",null,h("b",null,"Why a person needs to look: "),c.detail||"The rules call this one borderline.",h("span",{class:"whychk"},` (${SHORT_CHECK[c.id]||c.id})`))):h("div",null,"Marked for review; no reason was recorded.")):null,
-    (()=>{const unk=(j.checks||[]).filter(c=>c.status==="unknown").map(c=>c.detail),n=(j.notes||[]).filter(x=>!/^(CTC not listed|On Mesa list)/i.test(x)&&!unk.some(d=>d&&(x.includes(d)||d.includes(x.replace(/^[^:]*:\s*/,"")))));
+    (()=>{const unk=(j.checks||[]).filter(c=>c.status==="unknown").map(c=>c.detail),n=(j.notes||[]).filter(x=>!/^(CTC not listed|On Mesa list|Founders from)/i.test(x)&&!unk.some(d=>d&&(x.includes(d)||d.includes(x.replace(/^[^:]*:\s*/,"")))));
       return n.length?h("div",{class:"notes"},h("b",null,"Notes: "),n.join("; ")):null})());
   const row=h("article",{class:"row"+(open?" open":""),"data-id":j.id,onclick:e=>{if(e.target.closest("a,button,input,.detail"))return;if(String(getSelection()))return;toggleRow(j.id)}},
     main,
