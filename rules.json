@@ -10,7 +10,8 @@
   },
   "schedule": {
     "scrape_every_hours": 6,
-    "batch": "daily"
+    "batch": "daily",
+    "first_run_ist": "00:00"
   },
   "post_age": {
     "max_days": 7,

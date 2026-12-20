@@ -87,7 +87,7 @@ details.more{margin-top:18px}details.more>summary{cursor:pointer;font-size:13px;
 .sub b{color:var(--ink);font-weight:600}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
 .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
-.toolbar .grow{flex:1}
+.toolbar .grow,.head .grow,.listhead .grow{flex:1}
 select.sel{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:7px 10px;min-height:34px;max-width:100%}
 .note{border-radius:10px;padding:11px 14px;margin-bottom:14px;font-size:13.5px;display:flex;gap:10px;align-items:flex-start;border:1px solid transparent}
 .note b{font-weight:600}
@@ -291,18 +291,93 @@ dialog .dbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
 .btn.sm{padding:4px 10px;font-size:12.5px}
 @media (max-width:1100px){.detail{grid-template-columns:minmax(0,1fr)!important}}
 @media (max-width:760px){.row{grid-template-columns:minmax(0,1fr) auto}.row .side{grid-column:1/-1;grid-row:2;text-align:left;display:flex;gap:12px;flex-wrap:wrap}}
+
+/* ===== v3: shared tokens ===== */
+.menu{position:relative}.menu>summary{list-style:none}.menu>summary::-webkit-details-marker{display:none}
+.menu-pop{position:absolute;right:0;top:calc(100% + 8px);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:230px;box-shadow:0 8px 28px rgba(0,0,0,.18);display:grid;gap:8px;z-index:40}
+.menu-pop .seg{background:var(--chip)}.menu-pop .seg button{color:var(--ink2)}.menu-pop .seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink)}
+.menu-pop .btn{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.mlab{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--chip);color:var(--ink2);white-space:nowrap;line-height:18px}
+.badge.ok{background:var(--pass-bg);color:var(--pass)}.badge.draft{background:var(--review-bg);color:var(--review)}.badge.bad{background:var(--fail-bg);color:var(--fail)}
+.badge.role{background:var(--accent-soft);color:var(--accent)}
+.head .sub2{color:var(--ink3);font-size:13px;margin-top:2px}
+.stats{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:0 0 14px;color:var(--ink2);font-size:13.5px}
+.stats b{color:var(--ink);font-weight:600}
+.toolbar .btngroup{display:inline-flex;gap:6px;flex-wrap:wrap}
+.toolbar .sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+/* ===== v3: job card ===== */
+.row{grid-template-columns:minmax(0,1fr) auto!important;gap:14px!important;padding:16px 20px!important}
+.row .title{font-size:15.5px;line-height:1.35}
+.co2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;font-size:13.5px;color:var(--ink2)}
+.co2 .name{font-weight:600;color:var(--ink)}.co2 .name a{color:inherit;text-decoration:none}.co2 .name a:hover{text-decoration:underline}
+.blurb{color:var(--ink3);font-size:12.5px;margin:3px 0 0;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.keys{display:grid;grid-template-columns:repeat(5,minmax(0,auto));justify-content:start;gap:4px 28px;margin:10px 0 0}
+.keys>div{min-width:0}
+.keys .k{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);line-height:1.4}
+.keys .v{display:block;font-size:13.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.keys .v.miss{font-weight:400;color:var(--ink3)}
+.keys .exp .v{color:var(--accent)}
+.sec2{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:10px;font-size:12.5px;color:var(--ink3)}
+.sec2 .dot::before{content:"·";margin-right:12px;color:var(--line)}
+.sec2 .fnd{color:#1f4fa3;font-weight:600}[data-theme="dark"] .sec2 .fnd{color:#9cc0ff}
+.tag.warn{border:1px dashed var(--unk-line);background:transparent;color:var(--ink2)}
+.act{display:flex;align-items:flex-start;gap:4px}
+.rr{margin-top:12px;border:1px solid var(--line2);background:var(--review-bg);border-radius:10px;padding:10px 12px}
+.rr .rh{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--review);font-weight:700;margin-bottom:6px}
+.rr .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.rr .chip2{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--panel);color:var(--review);border:1px solid var(--line)}
+.rr ul{margin:0;padding-left:18px;font-size:13px;color:var(--ink2)}.rr li{margin:2px 0}
+.rr .also{font-size:12px;color:var(--ink3);margin-top:4px}
+.decide2{display:flex;gap:8px;margin-top:10px}
+.btn.keep{background:var(--pass);border-color:var(--pass);color:#fff;font-weight:600}.btn.keep:hover{filter:brightness(1.08);background:var(--pass)}
+[data-theme="dark"] .btn.keep{color:#0c1f17}
+.btn.drop{border-color:var(--fail);color:var(--fail)}.btn.drop:hover{background:var(--fail-bg)}
+/* expanded */
+.detail{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:22px 34px!important;border-top:1px solid var(--line2)!important;margin-top:10px;padding-top:16px}
+.detail section h5{margin:0 0 8px;font:700 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+.detail section>p{margin:0 0 10px;color:var(--ink);line-height:1.55}
+.jd{white-space:pre-line;font-size:13px;color:var(--ink2);max-height:none}
+.jdwrap summary{cursor:pointer;color:var(--accent);font-size:13px;margin-top:6px}
+.qchips{display:flex;flex-wrap:wrap;gap:6px}
+.qchips button{all:unset;box-sizing:border-box;cursor:pointer;font-size:12.5px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink2);display:inline-flex;gap:6px;align-items:center}
+.qchips button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.qchips button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.qchips .num{opacity:.7}
+.listhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.listhead .count{color:var(--ink2);font-size:13px}
+details.morefilters>summary{cursor:pointer;font-weight:600;font-size:13px;padding:10px 2px;color:var(--ink2);list-style:none}
+details.morefilters>summary::before{content:"＋ ";color:var(--ink3)}details.morefilters[open]>summary::before{content:"－ "}
+/* health */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.tile{background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:14px 16px}
+.tile .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.tile .v{font:600 17px var(--display);margin-top:4px}.tile .s{font-size:12.5px;color:var(--ink3);margin-top:2px}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.flow .fs{border-radius:10px;padding:12px 14px;background:var(--chip)}
+.flow .fs .n{font:600 22px var(--display)}.flow .fs .l{font-size:12.5px;color:var(--ink2)}
+.flow .fs.q{background:var(--pass-bg)}.flow .fs.q .n{color:var(--pass)}
+.flow .fs.r{background:var(--review-bg)}.flow .fs.r .n{color:var(--review)}
+.flow .fs.x{background:var(--fail-bg)}.flow .fs.x .n{color:var(--fail)}
+.st.ok,.st.partial,.st.blocked,.st.needs_login,.st.error,.st.notrun{font-weight:600}
+@media (max-width:900px){.keys{grid-template-columns:repeat(3,minmax(0,auto))}.detail{grid-template-columns:minmax(0,1fr)!important}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.keys{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}.keys .v{max-width:none;white-space:normal}.row{padding:14px!important}.top{padding:8px 12px;gap:8px}.brand span{display:none}.meta{display:none}.tabs{overflow-x:auto;scrollbar-width:none}.tiles{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <header class="top" id="top">
   <div class="brand"><img src="/assets/mesa-logo.png" alt="Mesa School of Business"><span>Job sourcing</span></div>
   <div class="meta" id="meta"></div>
-  <div class="seg" id="dens" role="group" aria-label="Row spacing"><button type="button" data-d="comfy">Comfortable</button><button type="button" data-d="compact">Compact</button></div>
-  <button type="button" class="btn iconbtn" id="theme" title="Switch between light and dark" aria-label="Switch between light and dark">◐</button>
   <button type="button" class="btn primary" id="go">Refresh now</button>
+  <details class="menu" id="settings"><summary class="btn iconbtn" aria-label="Settings" title="Settings">⚙</summary>
+    <div class="menu-pop" role="group" aria-label="Settings">
+      <div class="mlab">Row spacing</div><div class="seg" id="dens" role="group" aria-label="Row spacing"><button type="button" data-d="comfy">Comfortable</button><button type="button" data-d="compact">Compact</button></div>
+      <div class="mlab">Theme</div><div class="seg" id="themeseg" role="group" aria-label="Theme"><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button></div>
+      <a class="btn" id="signout" href="/logout" hidden>Sign out</a>
+    </div></details>
   <div class="progress" aria-hidden="true"><i></i></div>
 </header>
 <nav class="tabbar" aria-label="Views"><div class="tabbar-in">
   <div class="tabs" id="tabs" role="tablist" aria-label="Views"></div>
-  <div class="search"><input id="q" type="search" placeholder="Search role, company or notes" aria-label="Search jobs" autocomplete="off"><kbd aria-hidden="true">/</kbd></div>
+  <div class="search" id="searchbox"><input id="q" type="search" placeholder="Search title, company, role or location" aria-label="Search jobs" autocomplete="off"><kbd aria-hidden="true">/</kbd></div>
 </div></nav>
 <main class="page" id="view" role="tabpanel" aria-labelledby="tab-batch" tabindex="-1"></main>
 <dialog id="dlg" aria-labelledby="dlg-h"></dialog>
@@ -370,14 +445,14 @@ function confirmBox({title,body,ok,danger}){
 }
 
 /* ================= state ================= */
-const TABS=[["batch","Today's batch"],["qualified","All qualified jobs"],["review","Review queue"],["rejected","Rejected"],["health","Status"]];
+const TABS=[["batch","Daily Shortlist"],["qualified","Qualified Jobs"],["review","Needs Review"],["rejected","Excluded Jobs"],["health","Source Health"]];
 const MODES=["Remote","Hybrid","On-site","Not stated"],LEVELS=["Junior","Mid","Senior"];
 const WITHIN=[["all","Any time"],["1","Today or yesterday"],["3","3 days"],["7","7 days"]];
 const STATUS_WORD={pass:"Passed",fail:"Failed",unknown:"Could not check",review:"Needs a look",none:"Not run"};
 const STATUS_ICON={pass:"✓",fail:"✕",unknown:"?",review:"!",none:"–"};
-const BOARD_WORD={ok:"OK",partial:"Partly read",blocked:"Blocked",needs_login:"Needs sign-in",error:"Error",notrun:"Not read yet"};
-const FKEYS=["role","fnd","level","city","mode","edu","stage","src"];
-const S={tab:"batch",q:"",sort:"new",dens:LS.get("dens","comfy"),theme:LS.get("theme","light"),within:"all",ctc:"all",mesa:false,short:false,
+const BOARD_WORD={ok:"Successful",partial:"Partially successful",blocked:"Blocked",needs_login:"Sign-in required",error:"Failed",notrun:"Not run"};
+const FKEYS=["role","fnd","level","exp","city","mode","edu","stage","src"];
+const S={rr:"",tab:"batch",q:"",sort:"new",dens:LS.get("dens","comfy"),theme:LS.get("theme","light"),within:"all",ctc:"all",mesa:false,short:false,
   f:Object.fromEntries(FKEYS.map(k=>[k,new Set()])),expanded:new Set(),groups:new Set(),shortlist:new Set(LS.get("short",[])),railOpen:false,limit:150,
   batchId:null,linkCheck:null,busy:""};
 const D={loaded:false,loadErr:"",jobs:[],today:null,generated_at:null,fixture:false,problem:"",health:{boards:{},funnel:{},errors:[]},
@@ -398,7 +473,8 @@ function statusChips(){
 function staleNote(){const c=statusChips();return c.length?h("div",{class:"strip"},c):null}
 async function decide(j,decision){
   try{await post("/api/decision",{job_id:j.id,decision});
-    toast(decision==="keep"?"Kept. It now counts as a qualified job and can go into a batch.":decision==="drop"?"Dropped. It will not be offered again.":"Your decision was undone.");
+    const undo=decision==="clear"?null:h("button",{type:"button",class:"linkbtn",style:"margin-left:10px",onclick:()=>{$("#toast").hidden=true;decide(j,"clear")}},"Undo");
+    toast(decision==="keep"?`Kept: ${j.title} at ${j.company}. It is now a qualified job.`:decision==="drop"?`Dropped: ${j.title} at ${j.company}.`:"Decision undone. The job is back in Needs Review.",undo,12000);
     await loadAll()}catch(e){toast(e.message)}}
 const prof=j=>j.company_profile||{};
 const topFounders=j=>(j.founders||{}).status==="found";
@@ -412,6 +488,28 @@ const stageOf=j=>prof(j).funding_stage||"Not found";
 const bandOf=j=>prof(j).headcount_band||"Not found";
 const ctcOf=j=>{const c=j.ctc||{};return c.listed&&c.display?c.display:"Not listed"};
 const modeOf=j=>j.work_mode||"Not stated";
+/* missing information is always one of: Not listed (employer did not give it), Not specified (the post does not say),
+   Not found (we looked and could not find it), Not verified (we could not confirm it) */
+const expTxt=j=>{const t=String(j.experience_text||"").replace(/\s*-\s*/,"–").replace(/\byrs?\b/i,"yrs").replace(/^1 years$/i,"1 year").trim();return t||(j.years_min!=null?`${j.years_min}+ yrs`:"")};
+const EXP_B=[["0–2 years",0,2],["3–5 years",3,5],["6–9 years",6,9],["10+ years",10,99],["Not specified",-1,-1]];
+const expBucket=j=>{const y=j.years_min;if(y==null)return"Not specified";return(EXP_B.find(([l,a,b])=>a>=0&&y>=a&&y<=b)||EXP_B[3])[0]};
+const REASON={company:"Company not verified",agency:"Possible recruitment agency",title:"Role fit unclear",location:"Location unclear",ctc:"Pay unclear",age:"Post date unclear",duplicate:"Possible duplicate",education:"Education unclear"};
+const reasonLabel=c=>c.id==="education"&&/could not be read|no JD|not available/i.test(c.detail||"")?"Job description unavailable":c.id==="company"&&/headcount|employee/i.test(c.detail||"")&&!/identif/i.test(c.detail||"")?"Company not verified":REASON[c.id]||c.id;
+const PLAIN={company:"We could not identify this company or confirm its size. It may be a recruiter.",education:"The job description could not be read, so the education asked is unchecked.",agency:"We could not rule out a recruitment agency posting for a client."};
+function reviewInfo(j){
+  const needs=new Set(((D.rules.verdict||{}).unknown_needs_review)||["company"]);
+  const why=(j.checks||[]).filter(c=>c.status==="review"||(c.status==="unknown"&&needs.has(c.id)));
+  const also=(j.checks||[]).filter(c=>c.status==="unknown"&&!needs.has(c.id));
+  const seen=new Set(),lines=[];
+  for(const c of why){const t=c.status==="review"?(c.detail||PLAIN[c.id]):(PLAIN[c.id]||c.detail);const key=(t||"").slice(0,60);if(t&&!seen.has(key)){seen.add(key);lines.push(t)}}
+  return{labels:[...new Set(why.map(reasonLabel))],lines,also:[...new Set(also.map(reasonLabel))]};
+}
+const nextRun=()=>{const sc=D.rules.schedule||{},every=sc.scrape_every_hours;if(!every)return null;const anchor=+(String(sc.first_run_ist||"00:00").split(":")[0]);
+  const ist=new Date(Date.now()+5.5*36e5),base=Date.UTC(ist.getUTCFullYear(),ist.getUTCMonth(),ist.getUTCDate(),anchor)-5.5*36e5;let t=base;while(t<=Date.now())t+=every*36e5;return new Date(t)};
+/* technical text from the scraper, made readable: no file names, settings paths or HTTP codes */
+const plain=t=>String(t||"").replace(/\s*\((?:see )?(?:rules|ctx|config)[^)]*\)/gi,"").replace(/\brules\.json\s*>\s*[\w.]+/gi,"the settings").replace(/\bHTTP\s*(\d{3})\b/g,(m,c)=>c==="429"?"too many requests":c==="403"?"access refused":"a site error").replace(/\b\w+\.(?:json|py)\b/g,"a saved file").replace(/\s{2,}/g," ").trim();
+const fmtTime=d=>d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
+const fmtLong=d=>{if(!d)return"";const t=new Date(String(d).length<=10?d+"T00:00:00":d);return isNaN(t)?String(d):t.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})};
 const checkOf=(j,id)=>(j.checks||[]).find(c=>c.id===id);
 const checkLabel=id=>(D.rules.checks.find(c=>c.id===id)||{}).label||id;
 const SHORT_CHECK={title:"Role title",age:"Post age",location:"Location",ctc:"CTC",education:"Education",company:"Company",agency:"Not an agency",duplicate:"Not a duplicate"};
@@ -419,15 +517,16 @@ const SHORT_CHECK={title:"Role title",age:"Post age",location:"Location",ctc:"CT
 /* ================= filtering (a facet's counts ignore that facet, so you can see what a click would add) ================= */
 const FACETS=[
   {k:"role",label:"Role",all:()=>D.rules.roles.map(r=>r.role),of:j=>[j.role],always:true},
-  {k:"level",label:"Level",all:()=>LEVELS,of:j=>[j.level],always:true},
-  {k:"city",label:"City",all:()=>D.rules.cities,of:j=>j.locations||[],always:true},
+  {k:"level",label:"Seniority",all:()=>LEVELS,of:j=>[j.level],always:true},
+  {k:"exp",label:"Experience",all:()=>EXP_B.map(x=>x[0]),of:j=>[expBucket(j)],always:true},
+  {k:"city",label:"Location",all:()=>D.rules.cities,of:j=>j.locations||[],always:true},
   {k:"mode",label:"Work mode",all:()=>MODES,of:j=>[modeOf(j)],always:true},
   {k:"edu",label:"Education asked",all:()=>["Master's/MBA required","Master's/MBA preferred","Not stated","Not checked"],of:j=>[eduLabel(j)]},
   {k:"stage",label:"Funding stage",all:()=>D.rules.funding_stages,of:j=>[stageOf(j)]},
   {k:"src",label:"Source board",all:boardKeys,of:j=>[j.source],name:boardLabel},
   {k:"fnd",label:"Founders",all:()=>["From a top college","No top-college founder","Not researched yet"],of:j=>[topFounders(j)?"From a top college":(j.founders||{}).status==="none_found"?"No top-college founder":"Not researched yet"]},
 ];
-const hay=j=>[j.title,j.company,j.role,prof(j).about,(j.notes||[]).join(" "),(j.locations||[]).join(" "),boardLabel(j.source),j.reject_reason].join(" ").toLowerCase();
+const hay=j=>[j.title,j.company,j.role,j.level,prof(j).about,(j.notes||[]).join(" "),(j.locations||[]).join(" "),boardLabel(j.source),j.reject_reason].join(" ").toLowerCase();
 const matchesQ=j=>{const t=S.q.trim().toLowerCase();return !t||t.split(/\s+/).every(w=>hay(j).includes(w))};
 const PRED={
   q:matchesQ,
@@ -468,71 +567,72 @@ function checksList(j){
 }
 function detail(j){
   const p=prof(j),e=j.education||{},f=j.founders||{};
-  const dl=rows=>h("dl",{class:"dl"},rows.filter(r=>r&&r[1]!=null&&r[1]!=="").map(([k,v])=>[h("dt",null,k),h("dd",null,v)]));
-  // company
-  const company=h("section",null,h("h5",null,"Company"),
-    h("p",null,p.about_long||p.about||h("span",{class:"muted"},"No description found.")),
-    dl([["Website",safeUrl(p.website)?ext(p.website,dom(p.website)+" ↗"):null],["Founded",p.founded],["Headquarters",p.hq],
-        ["People",p.headcount_band?p.headcount_band+(p.headcount_source&&p.headcount_source.length<30?` (${p.headcount_source})`:""):null],
-        ["Sector",p.industry],["Part of",p.parent_company]]));
-  // funding + founders
-  const top=new Set((f.schools||[]).map(x=>x.toLowerCase()));
-  const isTop=c=>[...top].some(t=>c.toLowerCase().includes(t.split(" ")[0].toLowerCase())&&(t.split(" ").length===1||c.toLowerCase().includes(t.split(" ").slice(1).join(" ").toLowerCase().slice(0,4))));
-  const fl=p.founders_list||[];
-  const founders=fl.length?h("ul",{class:"fl"},fl.map(x=>h("li",null,h("b",null,x.name),x.role?h("span",{class:"r"}," · "+x.role):null,
-      (x.colleges||[]).length?h("span",{class:"c"},x.colleges.map((c,i)=>[i?", ":"",h("span",{class:isTop(c)?"tc":""},c)])):h("span",{class:"c muted"},"College not found"))))
-    :f.status==="found"?h("p",null,f.schools.join(", "),f.evidence?h("span",{class:"muted"},` — “${f.evidence}”`):null)
-    :h("p",{class:"muted"},f.status==="none_found"?"No founder from a top college found.":"Not researched yet.");
-  const money=h("section",null,h("h5",null,"Funding"),
+  const dl=rows=>{const r=rows.filter(x=>x&&x[1]!=null&&x[1]!=="");return r.length?h("dl",{class:"dl"},r.map(([k,v])=>[h("dt",null,k),h("dd",null,v)])):null};
+  const company=h("section",null,h("h5",null,"Company overview"),
+    h("p",null,p.about_long||p.about||h("span",{class:"muted"},"Description not found.")),
+    dl([["Website",safeUrl(p.website)?ext(p.website,dom(p.website)+" ↗"):h("span",{class:"muted"},"Not found")],["Founded",p.founded||h("span",{class:"muted"},"Not found")],["Headquarters",p.hq],
+        ["Employees",p.headcount_band?p.headcount_band:h("span",{class:"muted"},"Not verified")],["Sector",p.industry],["Part of",p.parent_company]]));
+  const funding=h("section",null,h("h5",null,"Funding"),
     p.funding_stage||p.latest_round||p.raised_usd?dl([["Stage",h("b",null,p.funding_stage||"Funded")],["Total raised",p.raised_usd?usd(p.raised_usd):null],
-      ["Latest round",p.latest_round?p.latest_round+(p.latest_round_date?" · "+p.latest_round_date:""):null],["Investors",p.investors],
+      ["Latest round",p.latest_round||null],["Round date",p.latest_round_date||null],["Investors",p.investors],
       ["Source",safeUrl(p.funding_url)?ext(p.funding_url,dom(p.funding_url)+" ↗"):null]])
-    :h("p",{class:"muted"},"No funding round found in public sources. Often means bootstrapped or not announced."),
-    h("h5",null,"Founders"),founders);
-  // the post
-  const unk=(j.checks||[]).filter(c=>c.status==="unknown"||c.status==="review");
-  const post=h("section",null,h("h5",null,"The post"),
-    dl([["Posted",[fmtDay(j.posted_at)||"date not found",j.age_days!=null?h("span",{class:"muted"}," · "+ageTxt(j.age_days)):null,j.posted_precision==="relative"?h("span",{class:"muted"}," (approx.)"):null]],
-        ["Board",boardLabel(j.source)],["Location",(j.locations||[]).join(", ")||null],["Work mode",stated(j.work_mode)?j.work_mode:null],
-        ["CTC",ctcOf(j)],["Experience",(j.experience_text||(j.years_min!=null?`${j.years_min}+ years`:"")).replace(/b1 years/,"1 year")||null],
+    :h("p",{class:"muted"},"No funding round found in public sources. This often means the company is bootstrapped or has not announced its rounds."));
+  const top=(f.schools||[]).map(x=>x.toLowerCase());
+  const isTop=c=>top.some(t=>{const w=t.split(" ");return c.toLowerCase().includes(w[0])&&(w.length===1||c.toLowerCase().includes(w.slice(1).join(" ").slice(0,4)))});
+  const fl=p.founders_list||[];
+  const founders=h("section",null,h("h5",null,"Founders"),
+    fl.length?h("ul",{class:"fl"},fl.map(x=>h("li",null,h("b",null,x.name),x.role?h("span",{class:"r"}," · "+x.role):null,
+        (x.colleges||[]).length?h("span",{class:"c"},x.colleges.map((c,i)=>[i?", ":"",h("span",{class:isTop(c)?"tc":""},c)])):h("span",{class:"c muted"},"Education not found"))))
+    :f.status==="found"?h("p",null,f.schools.join(", "),f.evidence?h("span",{class:"muted"},` — “${f.evidence}”`):null)
+    :h("p",{class:"muted"},f.status==="none_found"?"No founder from a top college found.":"Founders not researched yet."));
+  const ri=reviewInfo(j),desc=String(j.description||"").trim();
+  const job=h("section",null,h("h5",null,"Job information"),
+    dl([["Posted",[fmtDay(j.posted_at)||"Not found",j.age_days!=null?h("span",{class:"muted"}," · "+ageTxt(j.age_days)):null,j.posted_precision==="relative"?h("span",{class:"muted"}," (approx.)"):null]],
+        ["Source",boardLabel(j.source)],["Location",(j.locations||[]).join(", ")||h("span",{class:"muted"},"Not found")],["Work mode",stated(j.work_mode)?j.work_mode:h("span",{class:"muted"},"Not specified")],
+        ["CTC",(j.ctc||{}).listed?ctcOf(j):h("span",{class:"muted"},"Not listed")],["Experience",expTxt(j)||h("span",{class:"muted"},"Not specified")],
         ["Education",[eduLabel(j),e.evidence?h("span",{class:"muted"},` — “${e.evidence}”`):null]],
         j.is_repost?["Repost",j.original_posted_at?"first posted "+fmtDay(j.original_posted_at):"yes"]:null]),
-    h("div",{style:"margin-top:10px"},ext(j.url,"Open the job post ↗",{class:"btn sm"})),
-    unk.length?h("div",{class:"flag"},h("b",null,"To double-check: "),unk.map(c=>c.detail||SHORT_CHECK[c.id]).join(" · ")):null);
+    desc?h("details",{class:"jdwrap"},h("summary",null,"Show the job description"),h("p",{class:"jd"},desc.slice(0,4000))):null,
+    h("div",{style:"margin-top:12px"},ext(j.url,"Open the original job post ↗",{class:"btn sm"})),
+    j.verdict!=="review"&&(ri.labels.length||ri.also.length)?h("div",{class:"flag"},h("b",null,"Not verified: "),[...ri.labels,...ri.also].join(" · ")):null);
   const srcs=(p.research_sources||[]).filter(safeUrl);
-  return h("div",{class:"detail",id:"d-"+cssId(j.id)},company,money,post,
-    srcs.length?h("div",{class:"srcs"},"Researched from: ",srcs.map(u=>ext(u,dom(u)))):null);
+  return h("div",{class:"detail",id:"d-"+cssId(j.id)},company,funding,founders,job,
+    srcs.length?h("div",{class:"srcs"},"Company research sources: ",srcs.map(u=>ext(u,dom(u)))):null);
 }
 const cssId=s=>String(s).replace(/[^A-Za-z0-9_-]/g,"_");
+function kv(label,value,missing,cls){return h("div",{class:cls||null},h("span",{class:"k"},label),h("span",{class:"v"+(value?"":" miss"),title:value||missing},value||missing))}
 function jobRow(j,kind,opt){
   opt=opt||{};
-  const open=S.expanded.has(j.id),p=prof(j),loc=(j.locations||[]).join(", ")||"Location not found";
-  const needs=new Set(((D.rules.verdict||{}).unknown_needs_review)||["company"]);
-  const PLAIN={company:"We could not identify this company or confirm its size. It may be a recruiter.",education:"The job description could not be read, so the education asked is unchecked.",agency:"Could not rule out a recruiting agency."};
-  const reviews=(j.checks||[]).filter(c=>c.status==="review"||(c.status==="unknown"&&needs.has(c.id))).map(c=>c.status==="review"?c.detail:PLAIN[c.id]||c.detail);
-  const facts=[p.funding_stage,p.headcount_band?p.headcount_band+" people":null,p.founded?"est. "+p.founded:null].filter(Boolean).join(" · ");
-  const ctc=(j.ctc||{}).listed&&(j.ctc||{}).display?j.ctc.display:null,edu=eduLabel(j);
+  const open=S.expanded.has(j.id),p=prof(j),ri=reviewInfo(j),f=j.founders||{};
+  const ctc=(j.ctc||{}).listed&&(j.ctc||{}).display?j.ctc.display:"";
+  const loc=(j.locations||[]).join(", ");
+  const posted=j.posted_at?fmtDay(j.posted_at)+(j.age_days!=null?" · "+ageTxt(j.age_days):""):"";
+  const company=[p.funding_stage,p.headcount_band?p.headcount_band+" people":null].filter(Boolean);
   const main=h("div",null,
     h("h3",{class:"title"},opt.rank?h("span",{class:"rank"},opt.rank+"."):null,ext(j.url,j.title||"(no title)")),
-    h("div",{class:"co"},logo(j),h("span",{class:"name"},safeUrl(p.website)?ext(p.website,j.company):j.company||"Company not named"),facts?h("span",{class:"facts2"},facts):null),
-    p.about?h("p",{class:"blurb",title:p.about},p.about):null,
-    h("div",{class:"tags"},foundersTag(j),h("span",{class:"tag role"},j.role||"Role not set"),j.level?h("span",{class:"tag"},j.level):null,
-      ctc?h("span",{class:"tag money"},ctc):null,stated(edu)?h("span",{class:"tag"},edu):null,stated(j.work_mode)?h("span",{class:"tag"},j.work_mode):null,
-      j.is_repost?h("span",{class:"tag"},"Repost"):null,j.sent?h("span",{class:"tag sent",title:"Already in a batch that was sent"},"Already sent"):null,
-      j.decision&&j.decision.decision==="keep"?h("span",{class:"tag"},"Kept by a person ",h("button",{type:"button",class:"linkbtn","data-fk":"undo:"+j.id,onclick:()=>decide(j,"clear")},"undo")):null,
-      kind==="review"?null:checkSummary(j)),
-    kind==="review"?h("div",{class:"why"},reviews.length?reviews.map(t=>h("div",null,h("b",null,"Why it needs a look: "),t||"The rules call this one borderline.")):h("div",null,"Marked for review; no reason was recorded.")):null,
-    kind==="review"?h("div",{class:"decide",role:"group","aria-label":"Decide on this job",style:"display:flex;gap:8px;align-items:center;margin:8px 0 0"},
-      h("button",{type:"button",class:"btn primary sm","data-fk":"keep:"+j.id,onclick:()=>decide(j,"keep")},"Keep"),
-      h("button",{type:"button",class:"btn sm","data-fk":"drop:"+j.id,onclick:()=>decide(j,"drop")},"Drop")):null);
-  const side=h("div",{class:"side"},h("div",{class:"city"},loc),
-    h("div",{class:"when"},h("b",null,fmtDay(j.posted_at)||"Date not found"),j.age_days!=null?" · "+ageTxt(j.age_days):""),
-    h("div",{class:"muted"},"via "+boardLabel(j.source)));
-  const row=h("article",{class:"row"+(open?" open":""),"data-id":j.id,onclick:e=>{if(e.target.closest("a,button,input,.detail"))return;if(String(getSelection()))return;toggleRow(j.id)}},
-    main,side,
-    h("div",{class:"act"},opt.takeOut||null,star(j),h("button",{type:"button",class:"ib exp","aria-expanded":String(open),"aria-controls":"d-"+cssId(j.id),"aria-label":(open?"Hide details: ":"Show details: ")+j.title+" at "+j.company,title:open?"Hide details":"Company, funding, founders and the post","data-fk":"exp:"+j.id,onclick:()=>toggleRow(j.id)},h("span",{"aria-hidden":"true"},"▾"))),
+    h("div",{class:"co2"},logo(j),h("span",{class:"name",title:p.about||null},safeUrl(p.website)?ext(p.website,j.company):j.company||"Company not named"),
+      h("span",{class:"badge role"},j.role||"Role not set"),j.level?h("span",{class:"badge"},j.level):null,
+      j.sent?h("span",{class:"badge ok",title:"Already in a shortlist that was sent"},"Already sent"):null,
+      j.decision&&j.decision.decision==="keep"?h("span",{class:"badge"},"Kept by a person ",h("button",{type:"button",class:"linkbtn","data-fk":"undo:"+j.id,onclick:()=>decide(j,"clear")},"undo")):null),
+    p.about&&S.dens!=="compact"?h("p",{class:"blurb"},p.about):null,
+    h("div",{class:"keys"},kv("Experience",expTxt(j),"Not specified","exp"),kv("Location",loc,"Not found"),kv("Work mode",stated(j.work_mode)?j.work_mode:"","Not specified"),kv("CTC",ctc,"Not listed"),kv("Posted",posted,"Not found")),
+    h("div",{class:"sec2"},
+      company.length?h("span",null,company.join(" · ")):h("span",null,"Company size and funding not verified"),
+      topFounders(j)?h("span",{class:"dot fnd",title:"Founders from "+f.schools.join(", ")},"🎓 "+f.schools.slice(0,3).join(", ")):null,
+      h("span",{class:"dot"},"via "+boardLabel(j.source)),
+      j.is_repost?h("span",{class:"dot"},"Repost"):null,
+      kind!=="review"&&(ri.labels.length||ri.also.length)?h("span",{class:"tag warn",title:[...ri.lines].join(" ")||null},"⚠ Not verified: "+[...ri.labels,...ri.also].join(", ").toLowerCase()):null),
+    kind==="review"?h("div",{class:"rr"},h("div",{class:"rh"},"Review reason"),
+      h("div",{class:"chips"},(ri.labels.length?ri.labels:["Needs a person to look"]).map(l=>h("span",{class:"chip2"},l))),
+      ri.lines.length?h("ul",null,ri.lines.slice(0,3).map(t=>h("li",null,t))):null,
+      ri.also.length?h("div",{class:"also"},"Also not verified: "+ri.also.join(", ").toLowerCase()):null):null,
+    kind==="review"?h("div",{class:"decide2",role:"group","aria-label":"Decide on this job"},
+      h("button",{type:"button",class:"btn keep sm","data-fk":"keep:"+j.id,title:"Count it as a qualified job",onclick:()=>decide(j,"keep")},"✓ Keep"),
+      h("button",{type:"button",class:"btn drop sm","data-fk":"drop:"+j.id,title:"Remove it; it will not be offered again",onclick:()=>decide(j,"drop")},"✕ Drop")):null);
+  return h("article",{class:"row"+(open?" open":""),"data-id":j.id,onclick:e=>{if(e.target.closest("a,button,input,.detail"))return;if(String(getSelection()))return;toggleRow(j.id)}},
+    main,
+    h("div",{class:"act"},opt.takeOut||null,star(j),h("button",{type:"button",class:"ib exp","aria-expanded":String(open),"aria-controls":"d-"+cssId(j.id),"aria-label":(open?"Hide details: ":"Show company research and job details: ")+j.title+" at "+j.company,title:open?"Hide details":"Company research and job details","data-fk":"exp:"+j.id,onclick:()=>toggleRow(j.id)},h("span",{"aria-hidden":"true"},"▾"))),
     open?detail(j):null);
-  return row;
 }
 function emptyFirstRun(){
   return h("div",{class:"panel empty"},h("h3",null,"No jobs yet"),h("p",null,"The job boards have not been read on this computer yet. Click Refresh now to run the first read. It takes a while; you can leave this page open and the jobs will appear when it finishes."),
@@ -543,7 +643,7 @@ const problemNote=()=>D.problem?h("div",{class:"note fail"},h("span",{class:"ico
 /* ================= view: all qualified jobs ================= */
 function rail(){
   const Q=usableQ(),cnt=(k,pred)=>Q.filter(j=>passes(j,k)&&pred(j)).length;
-  S.railOpenGrp=S.railOpenGrp||new Set(["role","fnd","city","within"]);S.railMore=S.railMore||new Set();
+  S.railOpenGrp=S.railOpenGrp||new Set(["role","city","level","exp"]);S.railMore=S.railMore||new Set();
   const box=(fk,label,n,checked,on)=>h("label",{class:"opt"},h("input",{type:"checkbox",checked,"data-fk":fk,onchange:on}),h("span",null,label),h("span",{class:"n num"},n));
   const grp=(key,label,active,body)=>{const d=h("details",{class:"grp",open:(S.railOpenGrp.has(key)||!!active)||null},
       h("summary",{"data-fk":"g:"+key},label,active?h("span",{class:"on"},active):null),h("div",{class:"opts"},body));
@@ -563,13 +663,17 @@ function rail(){
   const F=Object.fromEntries(FACETS.map(f=>[f.k,f]));
   return h("aside",{class:"rail panelish"+(S.railOpen?" open":""),id:"rail","aria-label":"Filters"},
     facet(F.role),
-    facet(F.fnd),
     facet(F.city),
+    facet(F.level),
+    facet(F.exp),
+    facet(F.mode),
     radio("within","Posted within",WITHIN,v=>cnt("within",j=>v==="all"||(j.age_days!=null&&j.age_days<=+v))),
     radio("ctc","CTC",[["all","Any"],["listed","Listed"],["hidden","Not listed"]],v=>cnt("ctc",j=>v==="all"||(v==="listed")===!!(j.ctc||{}).listed)),
-    facet(F.mode),facet(F.level),facet(F.stage),facet(F.edu),facet(F.src),
-    grp("more","Shortlist",S.short?"on":"",[
-      box("f:short","Shortlisted only",cnt("short",j=>S.shortlist.has(j.id)),S.short,e=>{S.short=e.target.checked;render()})]),
+    (()=>{const n=["stage","fnd","edu","src"].reduce((a,k)=>a+S.f[k].size,0)+(S.short?1:0);
+      const d=h("details",{class:"morefilters",open:(S.moreOpen||n)?true:null},h("summary",{"data-fk":"morefilters"},"More filters"+(n?` (${n})`:"")),
+        facet(F.stage),facet(F.fnd),facet(F.edu),facet(F.src),
+        grp("short","Shortlist",S.short?"on":"",[box("f:short","Shortlisted only",cnt("short",j=>S.shortlist.has(j.id)),S.short,e=>{S.short=e.target.checked;render()})]));
+      d.addEventListener("toggle",()=>{S.moreOpen=d.open});return d})(),
     filtersOn()?h("button",{type:"button",class:"btn",style:"width:100%;margin-top:10px","data-fk":"clearall",onclick:clearFilters},"Clear all filters"):null);
 }
 function pills(){
@@ -579,33 +683,37 @@ function pills(){
   if(S.ctc!=="all")pill(S.ctc==="listed"?"CTC listed":"CTC not listed",()=>{S.ctc="all"});
   if(S.short)pill("Shortlisted",()=>{S.short=false});
   if(S.q.trim())pill(`Search: “${S.q.trim()}”`,()=>{S.q="";$("#q").value=""});
+  if(out.length>1)out.push(h("button",{type:"button",class:"linkbtn","data-fk":"resetall",onclick:clearFilters},"Reset all"));
   return out.length?h("div",{class:"pills","aria-label":"Filters in use"},out):null;
 }
 function viewQualified(){
   const Q=usableQ(),old=byVerdict("qualified").length-Q.length;
-  if(!D.jobs.length)return[head("All qualified jobs"),problemNote(),emptyFirstRun()];
-  const js=qualifiedView(),roleOnly=r=>S.f.role.size===1&&S.f.role.has(r);
-  const quickCount=r=>Q.filter(j=>passes(j,"role")&&(r==null||j.role===r)).length;
-  const quick=h("div",{class:"quick",role:"group","aria-label":"Quick role filter"},
-    [[null,"All roles"],["Founder's Office","Founder's Office"],["Chief of Staff","Chief of Staff"]].map(([r,l])=>h("button",{type:"button","aria-pressed":String(r==null?S.f.role.size===0:roleOnly(r)),"data-fk":"quick:"+r,
-      onclick:()=>{S.f.role.clear();if(r)S.f.role.add(r);S.limit=150;render()}},l,h("span",{class:"num"},quickCount(r)))));
+  if(!D.jobs.length)return[head("Qualified Jobs"),problemNote(),emptyFirstRun()];
+  const js=qualifiedView();
+  /* quick role shortcuts: the most common roles right now; they set the same Role filter as the side panel */
+  const roleCounts={};Q.filter(j=>passes(j,"role")).forEach(j=>{roleCounts[j.role]=(roleCounts[j.role]||0)+1});
+  const prefer=["Founder's Office","Chief of Staff"],topRoles=[...new Set([...prefer.filter(r=>roleCounts[r]),...Object.entries(roleCounts).sort((a,b)=>b[1]-a[1]).map(x=>x[0])])].slice(0,4);
+  const allN=Object.values(roleCounts).reduce((a,b)=>a+b,0);
+  const quick=h("div",{class:"qchips",role:"group","aria-label":"Quick role filter"},
+    h("button",{type:"button","aria-pressed":String(!S.f.role.size),"data-fk":"quick:all",onclick:()=>{S.f.role.clear();S.limit=150;render()}},"All roles",h("span",{class:"num"},allN)),
+    topRoles.map(r=>h("button",{type:"button","aria-pressed":String(S.f.role.size===1&&S.f.role.has(r)),"data-fk":"quick:"+r,onclick:()=>{S.f.role.clear();S.f.role.add(r);S.limit=150;render()}},r,h("span",{class:"num"},roleCounts[r]))));
   const sort=h("select",{class:"sel","aria-label":"Sort jobs","data-fk":"sort",onchange:e=>{S.sort=e.target.value;render()}},
-    h("option",{value:"new"},"Sort: newest first"),h("option",{value:"ctc"},"Sort: highest listed CTC"),h("option",{value:"raised"},"Sort: most money raised"));
+    h("option",{value:"new"},"Newest first"),h("option",{value:"ctc"},"Highest CTC"),h("option",{value:"raised"},"Most funding raised"));
   sort.value=S.sort;
   const shown=js.slice(0,S.limit);
   const list=js.length?h("div",{class:"panel list"+(S.dens==="compact"?" compact":"")},shown.map(j=>jobRow(j)),
       js.length>shown.length?h("button",{type:"button",class:"more","data-fk":"more",onclick:()=>{S.limit+=300;render()}},`Show ${Math.min(300,js.length-shown.length)} more (${js.length-shown.length} not shown)`):null)
-    :h("div",{class:"panel empty"},h("h3",null,"No jobs match these filters"),h("p",null,"Try removing a filter or clearing the search box."),h("button",{type:"button",class:"btn",onclick:clearFilters},"Clear all filters"));
+    :h("div",{class:"panel empty"},h("h3",null,"No jobs match these filters"),h("p",null,"Remove a filter or clear the search box."),h("button",{type:"button",class:"btn",onclick:clearFilters},"Reset all filters"));
   return[
-    head("All qualified jobs",h("span",{class:"muted num",id:"showing","aria-live":"polite"},js.length===Q.length?plural(Q.length,"job"):`Showing ${js.length} of ${Q.length}`)),
+    head("Qualified Jobs",h("span",{class:"grow"}),
+      h("button",{type:"button",class:"btn","data-fk":"x-gs",disabled:!js.length,title:"Copies the jobs on screen and opens a blank Google Sheet to paste into",onclick:()=>exportView("sheets")},"Open in Google Sheets"),
+      h("button",{type:"button",class:"btn","data-fk":"x-csv",disabled:!js.length,onclick:()=>exportView("csv")},"Download CSV")),
     staleNote(),problemNote(),
     old?h("p",{class:"hintline"},`${plural(old,"job")} hidden because ${old===1?"it is":"they are"} now older than ${(D.rules.post_age||{}).max_days||7} days.`):null,
     h("div",{class:"wrap"},rail(),h("div",null,
-      h("div",{class:"toolbar"},h("span",{class:"grow"}),
+      h("div",{class:"listhead"},quick,h("span",{class:"grow"}),
         h("button",{type:"button",class:"btn filtertoggle","aria-expanded":String(S.railOpen),"aria-controls":"rail","data-fk":"ft",onclick:()=>{S.railOpen=!S.railOpen;render()}},S.railOpen?"Hide filters":"Filters"),
-        sort,
-        h("button",{type:"button",class:"btn","data-fk":"x-gs",disabled:!js.length,title:"Copies the jobs on screen and opens a blank Google Sheet to paste into",onclick:()=>exportView("sheets")},"Open in Google Sheets"),
-        h("button",{type:"button",class:"btn","data-fk":"x-csv",disabled:!js.length,onclick:()=>exportView("csv")},"Download CSV")),
+        h("span",{class:"count num",id:"showing","aria-live":"polite"},js.length===Q.length?plural(Q.length,"job"):`${js.length} of ${Q.length} jobs`),sort),
       pills(),list))];
 }
 async function exportView(kind){
@@ -625,23 +733,30 @@ async function toSheets(tsv,n){
 
 /* ================= view: review queue ================= */
 function viewReview(){
-  const all=byVerdict("review"),js=all.filter(matchesQ).sort(cmpNew);
-  if(!D.jobs.length)return[head("Review queue"),problemNote(),emptyFirstRun()];
-  return[head("Review queue",h("span",{class:"muted num"},js.length===all.length?plural(all.length,"job"):`Showing ${js.length} of ${all.length}`)),
+  const all=byVerdict("review");
+  if(!D.jobs.length)return[head("Needs Review"),problemNote(),emptyFirstRun()];
+  const counts={};all.filter(matchesQ).forEach(j=>reviewInfo(j).labels.forEach(l=>{counts[l]=(counts[l]||0)+1}));
+  if(S.rr&&!counts[S.rr])S.rr="";
+  const js=all.filter(matchesQ).filter(j=>!S.rr||reviewInfo(j).labels.includes(S.rr)).sort(cmpNew);
+  const chips=Object.keys(counts).length>1?h("div",{class:"qchips",role:"group","aria-label":"Filter by review reason",style:"margin:0 0 12px"},
+    h("button",{type:"button","aria-pressed":String(!S.rr),"data-fk":"rr:all",onclick:()=>{S.rr="";render()}},"All reasons",h("span",{class:"num"},all.filter(matchesQ).length)),
+    Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([l,n])=>h("button",{type:"button","aria-pressed":String(S.rr===l),"data-fk":"rr:"+l,onclick:()=>{S.rr=S.rr===l?"":l;render()}},l,h("span",{class:"num"},n)))):null;
+  return[head("Needs Review",h("span",{class:"muted num"},js.length===all.length?plural(all.length,"job"):`${js.length} of ${all.length} jobs`)),
     problemNote(),
-    !all.length?h("div",{class:"panel empty"},h("h3",null,"Nothing needs a look"),h("p",null,"No job from the last run was borderline."))
-    :!js.length?h("div",{class:"panel empty"},h("h3",null,"No job in the review queue matches the search"),h("button",{type:"button",class:"btn",onclick:clearFilters},"Clear the search"))
-    :h("div",{class:"panel list"+(S.dens==="compact"?" compact":"")},js.map(j=>jobRow(j,"review")))];
+    !all.length?h("div",{class:"panel empty"},h("h3",null,"Nothing needs review"),h("p",null,"Every job from the last refresh was either qualified or excluded by the rules."))
+    :[chips,!js.length?h("div",{class:"panel empty"},h("h3",null,"No job matches"),h("p",null,"Clear the search or pick another reason."),h("button",{type:"button",class:"btn",onclick:()=>{S.rr="";clearFilters()}},"Show all"))
+      :h("div",{class:"panel list"+(S.dens==="compact"?" compact":"")},js.map(j=>jobRow(j,"review")))]];
 }
 
 /* ================= view: rejected ================= */
 const failedCheck=j=>((j.checks||[]).find(c=>c.status==="fail")||{}).id||"other";
 function viewRejected(){
   const all=byVerdict("rejected");
-  if(!D.jobs.length)return[head("Rejected"),problemNote(),emptyFirstRun()];
+  if(!D.jobs.length)return[head("Excluded Jobs"),problemNote(),emptyFirstRun()];
   const groups=[...D.rules.checks.map(c=>[c.id,c.label]),["other","Rejected, but no failed check was recorded"]].map(([id,label])=>({id,label,jobs:all.filter(j=>failedCheck(j)===id)})).filter(g=>g.id!=="other"||g.jobs.length);
   const max=Math.max(1,...groups.map(g=>g.jobs.length)),searching=!!S.q.trim();
-  return[head("Rejected",h("span",{class:"muted num"},plural(all.length,"job")+" in total")),
+  return[head("Excluded Jobs",h("span",{class:"muted num"},plural(all.length,"job")+" excluded by the rules")),
+    h("p",{class:"hintline",style:"margin:-6px 0 12px"},"For reference only. Each job is counted once, under the first rule it failed. Open a group to see the jobs."),
     problemNote(),
     !all.length?h("div",{class:"panel empty"},h("h3",null,"Nothing was rejected"),h("p",null,"No job from the last run failed a check.")):
     h("div",{class:"panel"+(S.dens==="compact"?" compact":"")},groups.map((g,i)=>{
@@ -649,71 +764,61 @@ function viewRejected(){
       return h("section",{class:"group"},
         h("button",{type:"button",class:"gbtn","aria-expanded":String(open),"aria-controls":"g-"+g.id,"data-fk":"grp:"+g.id,disabled:!g.jobs.length,onclick:()=>{open?S.groups.delete(g.id):S.groups.add(g.id);render()}},
           h("span",{class:"chev","aria-hidden":"true"},g.jobs.length?"▸":""),
-          h("span",{class:"gl"},`${i+1}. ${SHORT_CHECK[g.id]||"Other"}`,h("small",null,"Rule: ",g.label,searching&&g.jobs.length?` · ${match.length} match the search`:"")),
+          h("span",{class:"gl"},SHORT_CHECK[g.id]||"Other",h("small",null,g.label,searching&&g.jobs.length?` · ${match.length} match the search`:"")),
           h("span",{class:"bar","aria-hidden":"true"},h("i",{style:`width:${g.jobs.length/max*100}%`})),
           h("span",{class:"n num"},g.jobs.length,h("span",{class:"sr"}," rejected"))),
         open?h("div",{class:"gbody",id:"g-"+g.id},!match.length?h("p",{class:"muted",style:"padding:6px 0"},"No job in this group matches the search."):
-          h("div",{class:"scroller"},h("table",{class:"rej"},h("thead",null,h("tr",null,["Role title","Company","Source","Posted","Why it was rejected"].map(c=>h("th",{scope:"col"},c)))),
-            h("tbody",null,shown.map(j=>h("tr",null,h("td",null,ext(j.url,j.title||"(no title)")),h("td",null,j.company),h("td",null,boardLabel(j.source)),
-              h("td",{class:"num",style:"white-space:nowrap"},fmtDay(j.posted_at)||"Not found"),h("td",null,st("fail")," ",j.reject_reason||(checkOf(j,g.id)||{}).detail||"No reason recorded")))))),
+          h("div",{class:"scroller"},h("table",{class:"rej"},h("thead",null,h("tr",null,["Role title","Company","Location","Posted","Source","Reason"].map(c=>h("th",{scope:"col"},c)))),
+            h("tbody",null,shown.map(j=>h("tr",null,h("td",null,ext(j.url,j.title||"(no title)")),h("td",null,j.company),h("td",null,(j.locations||[]).join(", ")||h("span",{class:"muted"},"Not found")),
+              h("td",{class:"num",style:"white-space:nowrap"},fmtDay(j.posted_at)||"Not found"),h("td",{style:"white-space:nowrap"},boardLabel(j.source)),h("td",null,j.reject_reason||(checkOf(j,g.id)||{}).detail||"No reason recorded")))))),
           match.length>shown.length?h("p",{class:"muted"},`Showing the newest 200 of ${match.length}. Use the search box to narrow down.`):null):null);
     }))];
 }
 
 /* ================= view: run health ================= */
 function funnelRow(label,n,max,cls){return h("div",{class:"frow "+(cls||"")},h("span",null,label),h("span",{class:"bar","aria-hidden":"true"},h("i",{style:`width:${max?Math.max(0,n)/max*100:0}%`})),h("span",{class:"n num"},n??"–"))}
-function refreshCard(){
-  const s=D.status,H=D.health,every=(D.rules.schedule||{}).scrape_every_hours;
-  const kids=[h("h2",null,"Refresh")];
-  if(s.running){
-    kids.push(h("div",{class:"note info",role:"status"},h("span",{class:"ico","aria-hidden":"true"},"⟳"),h("span",null,h("b",null,"Reading the job boards now. "),s.step||"Starting…",s.started&&!s.external?` (started ${ago(s.started)})`:"")));
-    if((s.log||[]).length)kids.push(h("div",{class:"log",tabindex:"0","aria-label":"Progress so far"},s.log.join("\n")));
-  }else{
-    if(s.error)kids.push(h("div",{class:"note fail"},h("span",{class:"ico","aria-hidden":"true"},"✕"),h("span",null,h("b",null,"The last refresh did not finish. "),s.error)));
-    kids.push(h("p",{style:"margin-bottom:12px"},H.finished_at?["The last run finished ",h("b",null,fmtWhen(H.finished_at))," (",ago(H.finished_at),")."]:"The job boards have not been read yet."));
-  }
-  kids.push(h("button",{type:"button",class:"btn primary","data-fk":"refresh2",hidden:HOSTED,disabled:!!s.running,onclick:startRefresh},s.running?"Refresh in progress…":"Refresh now"));
-  kids.push(h("p",{class:"hintline"},(every?`A refresh also runs by itself every ${every} hours. `:"")+"A refresh reads every board slowly, on purpose, so it can take a long time. You can keep using the page meanwhile."));
-  return h("section",{class:"panel card","aria-label":"Refresh"},kids);
+function boardMsg(k,b,s){
+  const name=boardLabel(k),r=String((b||{}).reason||"");
+  if(!b)return h("span",{class:"muted"},"Not part of the last refresh.");
+  if(s==="needs_login")return k==="google_search"?"Web search is not set up. Nothing to do unless you want this extra source.":`${name} requires sign-in. Ask the administrator to sign this board in on the office computer.`;
+  if(s==="blocked")return /429|rate/i.test(r)?`${name} limited our requests for now. The tool waits and tries again in a later refresh; nothing to do.`:/denied|wall|captcha/i.test(r)?`${name} refused automated access. It needs a sign-in on the office computer to be read.`:`${name} refused the connection for now. The tool tries again later.`;
+  if(s==="partial")return /budget|allowance/i.test(r)?`Read partly: the daily page allowance was reached. It is kept low on purpose so ${name} does not block us.`:"Read partly. "+plain(r);
+  if(s==="error")return `${name} could not be read this time. It is tried again in the next refresh.`;
+  return h("span",{class:"muted"},"Read without problems.");
 }
 function viewHealth(){
-  const H=D.health,F=H.funnel||{},keys=[...new Set([...boardKeys(),...Object.keys(H.boards||{})])],ran=Object.keys(H.boards||{}).length>0;
-  const max=Math.max(F.scraped||0,F.evaluated||0,1),rb=F.rejected_by_check||{};
-  const funnel=ran||F.evaluated!=null?h("div",{class:"funnel"},
-      funnelRow("Posts found on the boards",F.scraped,max),
-      F.carried_over?funnelRow("Kept from the run before (the board was not read this time)",F.carried_over,max):null,
-      funnelRow("Checked against the rules",F.evaluated,max),
-      h("p",{class:"hintline",style:"margin:6px 0 0"},`Of the ${F.evaluated??0} checked (bars below are out of ${F.evaluated??0}):`),
-      funnelRow("Qualified",F.qualified,F.evaluated,"pass child"),funnelRow("Needs a person to look",F.review,F.evaluated,"review child"),funnelRow("Rejected",F.rejected,F.evaluated,"fail child"),
-      Object.keys(rb).length?h("p",{class:"hintline"},"Rejected by check: ",D.rules.checks.filter(c=>rb[c.id]).map(c=>`${SHORT_CHECK[c.id]||c.id} ${rb[c.id]}`).join(" · ")||"none"," · ",h("button",{type:"button",class:"linkbtn",onclick:()=>go("rejected")},"see the rejected jobs")):null)
-    :h("p",{class:"muted"},"No run yet, so there is nothing to count.");
-  const table=h("div",{class:"panel"},h("div",{class:"scroller"},h("table",{class:S.dens==="compact"?"compact":""},
-    h("caption",{class:"sr"},"Job boards in the last run"),
-    h("thead",null,h("tr",null,h("th",{scope:"col"},"Board"),h("th",{scope:"col"},"Status"),h("th",{scope:"col"},"What happened"),h("th",{scope:"col",class:"r"},"Searches"),h("th",{scope:"col",class:"r"},"Pages"),h("th",{scope:"col",class:"r"},"Jobs found"),h("th",{scope:"col"},"Signed in"))),
-    h("tbody",null,keys.map(k=>{
-      const b=(H.boards||{})[k],s=b?(BOARD_WORD[b.status]?b.status:"error"):"notrun",stats=(b||{}).stats||{},needs=s==="needs_login";
-      const what=[];
-      if(!b)what.push(h("span",{class:"muted"},"This board was not part of the last run."));
-      else if(needs)what.push(h("div",null,"This board only shows jobs to signed-in users. Ask the administrator to sign this board in on this computer."));
-      else what.push(b.reason||(s==="ok"?h("span",{class:"muted"},"Read without problems."):h("span",{class:"muted"},"No reason was recorded.")));
-      return h("tr",null,h("th",{scope:"row",class:"rowh"},boardLabel(k)),
-        h("td",null,h("span",{class:"st "+s},BOARD_WORD[s])),h("td",{style:"min-width:260px"},what),
-        h("td",{class:"r num"},b?stats.searches??"–":"–"),h("td",{class:"r num"},b?stats.pages??"–":"–"),h("td",{class:"r num"},b?stats.cards??"–":"–"),
-        h("td",null,!b?"–":stats.logged_in?"Yes":"No"));
-    })))));
-  return[head("Run health"),
-    staleNote(),
-    h("details",{class:"more",style:"margin:0 0 14px"},h("summary",null,"How this works"),h("div",{class:"panel card"},h("ul",{style:"margin:0;padding-left:18px;line-height:1.7"},
-      h("li",null,`One batch a day: ${D.rules.batch.size||20} openings from at least ${D.rules.batch.min_boards||4} job boards, newest first, in the sheet's ${(D.rules.output_columns||[]).length||14} columns. If fewer qualify, the batch says so; it is never padded.`),
-      h("li",null,"Startups with founders from top colleges (IIT, IIM, ISB, Harvard, Stanford, the Ivy League and similar) are picked first."),
-      h("li",null,"All qualified jobs: live openings that meet Mesa's standard. CTC is shown only as the employer listed it; anything we could not confirm is flagged on the job. Jobs already sent are marked and left out of downloads."),
-      h("li",null,"Review queue: borderline jobs. Keep lets one into batches, Drop removes it for good."),
-      h("li",null,"Rejected: each job is counted once, under the first rule it failed."),
-      h("li",null,"Open in Google Sheets copies the batch and opens a blank sheet: click cell A1 and press Ctrl+V. Mark as sent once you have sent it on; those openings never come back. Take out a row to replace it with the next best opening."),
-      h("li",null,`The job boards are read every ${(D.rules.schedule||{}).scrape_every_hours||6} hours, slowly on purpose, so no site blocks us. A board that refused or needs sign-in is listed below.`)))),
-    h("div",{class:"cols"},refreshCard(),h("section",{class:"panel card","aria-label":"From posts found to qualified jobs"},h("h2",null,"From posts found to qualified jobs"),funnel)),
-    (H.errors||[]).length?h("div",{class:"note fail"},h("span",{class:"ico","aria-hidden":"true"},"✕"),h("div",null,h("b",null,"Problems reported by the last run"),h("ul",{style:"margin:4px 0 0;padding-left:18px"},H.errors.slice(0,20).map(e=>h("li",null,typeof e==="string"?e:JSON.stringify(e)))))):null,
-    table];
+  const H=D.health,F=H.funnel||{},s=D.status,keys=[...new Set([...boardKeys(),...Object.keys(H.boards||{})])];
+  const nx=nextRun(),every=(D.rules.schedule||{}).scrape_every_hours;
+  const cur=s.running?["Running now",s.step||"Reading the job boards"]:H.unfinished||H.not_published?["Last refresh did not finish",s.error||"The jobs shown are from the refresh before it."]:H.finished_at?["Idle","Waiting for the next scheduled refresh"]:["No refresh yet",""];
+  const tiles=h("div",{class:"tiles"},
+    h("div",{class:"tile"},h("div",{class:"k"},"Last successful refresh"),h("div",{class:"v"},H.finished_at?fmtWhen(H.finished_at):"None yet"),h("div",{class:"s"},H.finished_at?ago(H.finished_at):"")),
+    h("div",{class:"tile"},h("div",{class:"k"},"Current status"),h("div",{class:"v"},cur[0]),h("div",{class:"s"},cur[1])),
+    h("div",{class:"tile"},h("div",{class:"k"},"Next scheduled refresh"),h("div",{class:"v"},nx?"About "+fmtTime(nx):"Not scheduled"),h("div",{class:"s"},every?`Every ${every} hours, on the office computer`:"")),
+    h("div",{class:"tile"},h("div",{class:"k"},"Refresh now"),HOSTED?h("div",{class:"s",style:"margin-top:6px"},"Only possible on the office computer. New results appear here automatically."):
+      h("button",{type:"button",class:"btn primary","data-fk":"refresh2",style:"margin-top:6px",disabled:!!s.running,onclick:startRefresh},s.running?"Refresh in progress…":"Refresh now")));
+  const fs=(n,l,c)=>h("div",{class:"fs "+(c||"")},h("div",{class:"n num"},n??"–"),h("div",{class:"l"},l));
+  const flow=h("section",{class:"panel card","aria-label":"Job sourcing funnel"},h("h2",null,"Job sourcing funnel",h("span",{class:"muted",style:"font-weight:400;font-size:13px;margin-left:8px"},"last refresh; Keep, Drop and company research since then change the tab counts")),
+    h("div",{class:"flow"},fs(F.scraped,"Posts found on the boards"),fs(F.evaluated,"Checked against the rules"),fs(F.qualified,"Qualified","q"),fs(F.review,"Needs review","r"),fs(F.rejected,"Excluded","x")),
+    F.carried_over?h("p",{class:"hintline"},`${F.carried_over} jobs were kept from the refresh before, because their board was not read this time.`):null);
+  const table=h("section",{class:"panel","aria-label":"Job boards"},h("div",{class:"scroller"},h("table",{class:S.dens==="compact"?"compact":""},
+    h("caption",{class:"sr"},"Job boards in the last refresh"),
+    h("thead",null,h("tr",null,h("th",{scope:"col"},"Job board"),h("th",{scope:"col"},"Status"),h("th",{scope:"col"},"What happened"),h("th",{scope:"col",class:"r"},"Jobs found"))),
+    h("tbody",null,keys.map(k=>{const b=(H.boards||{})[k],st2=b?(BOARD_WORD[b.status]?b.status:"error"):"notrun",stats=(b||{}).stats||{};
+      return h("tr",null,h("th",{scope:"row",class:"rowh"},boardLabel(k)),h("td",{style:"white-space:nowrap"},h("span",{class:"st "+st2},BOARD_WORD[st2])),
+        h("td",{style:"min-width:280px"},boardMsg(k,b,st2)),h("td",{class:"r num"},b?stats.cards??(b.count??"–"):"–"))})))));
+  const errs=(H.errors||[]);
+  return[head("Source Health"),
+    tiles,flow,h("h2",{style:"margin:18px 0 10px;font-size:15px"},"Job boards"),table,
+    errs.length?h("details",{class:"more"},h("summary",null,`Technical messages from the last refresh (${errs.length})`),h("div",{class:"panel card"},h("ul",{style:"margin:0;padding-left:18px"},errs.slice(0,40).map(e=>h("li",null,plain(typeof e==="string"?e:JSON.stringify(e))))))):null,
+    s.running&&(s.log||[]).length?h("details",{class:"more",open:true},h("summary",null,"Progress log"),h("div",{class:"log",tabindex:"0"},s.log.join("\n"))):null,
+    h("details",{class:"more"},h("summary",null,"How this works"),h("div",{class:"panel card"},h("ul",{style:"margin:0;padding-left:18px;line-height:1.7"},
+      h("li",null,`Daily Shortlist: ${D.rules.batch.size||20} openings from at least ${D.rules.batch.min_boards||4} job boards, newest first, in the sheet's ${(D.rules.output_columns||[]).length||14} columns. If fewer qualify, it says so; it is never padded.`),
+      h("li",null,"Startups whose founders studied at a top college (IIT, IIM, ISB, Harvard, Stanford, the Ivy League and similar) are picked first."),
+      h("li",null,"Qualified Jobs: live openings that meet Mesa's rules. CTC is shown only as the employer listed it. Anything that could not be verified is marked on the job."),
+      h("li",null,"Needs Review: borderline jobs. Keep makes one a qualified job; Drop removes it for good. Both can be undone."),
+      h("li",null,"Excluded Jobs: each job is counted once, under the first rule it failed."),
+      h("li",null,"Open in Google Sheets copies the shortlist and opens a blank sheet: click cell A1 and press Ctrl+V. Mark as sent once you have sent it on; those openings never come back. Take out a row to replace it with the next best opening."),
+      h("li",null,`The job boards are read every ${every||6} hours, slowly on purpose, so no site blocks us.`))))];
 }
 
 /* ================= view: today's batch ================= */
@@ -750,49 +855,53 @@ function viewBatch(){
   const out=[];
   const selector=list.length&&!D.batchUnavailable?(()=>{const s=h("select",{class:"sel","aria-label":"Choose a batch","data-fk":"bsel",onchange:e=>pickBatch(e.target.value)},
       !S.batchId?h("option",{value:""},"Earlier batches…"):null,list.map(x=>h("option",{value:x.batch_id},batchName(x))));s.value=S.batchId||"";return s})():null;
-  out.push(head(b&&batchDay(b)!==today?"Earlier batch":"Today's batch",b?h("span",{class:"st "+(isSent(b)?"pass":"notrun"),style:"padding-left:9px"},isSent(b)?"Sent":"Draft, not sent yet"):null,h("span",{style:"flex:1"}),selector));
+  out.push(h("div",{class:"head"},h("div",null,h("h1",null,b&&batchDay(b)!==today?"Earlier Shortlist":"Daily Shortlist"),b?h("div",{class:"sub2"},fmtLong(batchDay(b))):null),
+    b?h("span",{class:"badge "+(isSent(b)?"ok":"draft")},isSent(b)?"Sent":"Draft"):null,h("span",{style:"flex:1"}),selector));
   if(D.batchUnavailable){out.push(h("div",{class:"panel empty",id:"batch-unavailable"},h("h3",null,"Batches are not available yet"),h("p",null,"The part of the tool that builds batches is not installed on this computer yet. The other tabs work as usual."),h("p",{class:"muted",style:"font-size:12.5px"},D.batchErr)));return out}
   if(D.batchErr)out.push(h("div",{class:"note fail",role:"alert"},h("span",{class:"ico","aria-hidden":"true"},"✕"),h("span",null,D.batchErr)));
   const nQ=byVerdict("qualified").length,building=S.busy==="build";
   const canCheck=!D.fixture,check=S.linkCheck??canCheck;
   const draftToday=todays.find(x=>!isSent(x));
-  const buildLabel=building?(check?"Building and checking links…":"Building…"):draftToday?"Rebuild today's batch":todays.length?"Build another batch for today":"Build today's batch";
+  const buildLabel=building?(check?"Building and checking links…":"Building…"):draftToday?"Rebuild shortlist":todays.length?"Build another shortlist for today":"Build today's shortlist";
   const buildBtn=primary=>h("button",{type:"button",class:"btn"+(primary?" primary":""),"data-fk":"build",disabled:!!S.busy||!nQ,title:nQ?null:"There are no qualified jobs to build a batch from yet",onclick:buildBatch},buildLabel);
   const checkOpt=h("label",{class:"check-opt",title:canCheck?"Opens every link once to make sure the post is still up. Adds about a minute.":"Switched off for sample data: the sample links are not real posts."},
     h("input",{type:"checkbox",checked:check&&canCheck,disabled:!canCheck||!!S.busy,"data-fk":"linkcheck",onchange:e=>{S.linkCheck=e.target.checked}}),canCheck?"Check that every link still opens (slower)":"Link check is off for sample data");
   if(!b){const c=statusChips();if(c.length)out.push(h("div",{class:"strip"},c))}
   if(D.batches===null&&!D.batchErr){out.push(h("div",{class:"panel"},h("div",{class:"skel"}),h("div",{class:"skel"})));return out}
   if(!b){
-    out.push(h("div",{class:"panel empty",id:"batch-empty"},h("h3",null,S.busy==="load"?"Loading the batch…":"No batch has been built today"),
-      h("p",null,nQ?`${plural(nQ,"qualified job")} from the last run ${nQ===1?"is":"are"} waiting. Build the batch to pick the best ${D.rules.batch.size||20} across the boards.`:"There are no qualified jobs yet. Run a refresh first (top right), then build the batch."),
+    out.push(h("div",{class:"panel empty",id:"batch-empty"},h("h3",null,S.busy==="load"?"Loading the shortlist…":"No shortlist has been built today"),
+      h("p",null,nQ?`${plural(nQ,"qualified job")} from the last run ${nQ===1?"is":"are"} waiting. Build the shortlist to pick the best ${D.rules.batch.size||20} across the boards.`:"There are no qualified jobs yet. Wait for the next refresh, then build the shortlist."),
       h("div",{style:"display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap"},buildBtn(true),checkOpt),
-      list.length?h("p",{class:"hintline"},"Earlier batches are in the list at the top right of this page."):null));
+      list.length?h("p",{class:"hintline"},"Earlier shortlists are in the list at the top right of this page."):null));
     return out;
   }
   const n=b.count??(b.jobs||[]).length,size=b.size||D.rules.batch.size||20,nb=Object.keys(b.boards||{}).filter(k=>b.boards[k]).length,shipped=isSent(b),unc=b.unconfirmed||0;
   const uncTxt=unc?` ${plural(unc,"row")} could not be fully confirmed (marked in the table).`:"";
   const lc=b.link_check;
-  out.push(h("div",{class:"strip",id:"batch-banner"},
-    h("span",{class:"chip "+(b.complete?"ok":"warn"),title:b.shortfall_reason||""},`${n} / ${size} openings · ${plural(nb,"board")}`),
-    shipped?h("span",{class:"chip ok"},`Sent ${fmtWhen(b.shipped_at)}`):null,
-    unc?h("span",{class:"chip",title:"Rows marked 'Could not confirm' in the table"},`${unc} to double-check`):null,
+  out.push(h("div",{class:"stats",id:"batch-banner"},
+    h("span",null,h("b",{class:"num"},`${n} of ${size}`)," openings"),h("span",null,h("b",{class:"num"},nb)," job boards"),
+    unc?h("span",{title:"Openings with something that could not be verified; it is marked on each one"},h("b",{class:"num"},unc)," to double-check"):null,
+    shipped?h("span",null,"Sent ",fmtWhen(b.shipped_at)):null,
     statusChips()));
   if(!b.complete&&b.shortfall_reason)out.push(h("p",{class:"shortwhy"},b.shortfall_reason));
   if(lc&&(lc.dead||[]).length)out.push(h("div",{class:"note review"},h("span",{class:"ico","aria-hidden":"true"},"!"),h("span",null,h("b",null,"Left out because the link no longer opens: "),lc.dead.map(d=>`${d.title} at ${d.company}`).join("; "))));
   const idq=encodeURIComponent(b.batch_id);
-  out.push(h("div",{class:"toolbar",role:"group","aria-label":"Batch actions"},
-    h("button",{type:"button",class:"btn primary","data-fk":"b-gs",disabled:!n,title:"Copies the table and opens a blank Google Sheet to paste into",onclick:batchToSheets},"Open in Google Sheets"),
-    n?h("a",{class:"btn",href:`/api/batch/${idq}/export.csv`,download:`mesa_${b.batch_id}.csv`,"data-fk":"b-csv"},"Download CSV"):h("button",{type:"button",class:"btn",disabled:true},"Download CSV"),
-    n?h("a",{class:"btn",href:`/api/batch/${idq}/export.xlsx`,download:`mesa_${b.batch_id}.xlsx`,"data-fk":"b-xlsx"},"Download Excel"):h("button",{type:"button",class:"btn",disabled:true},"Download Excel"),
-    shipped?null:h("button",{type:"button",class:"btn","data-fk":"ship",disabled:!n||!!S.busy||!(b.can?b.can.ship:true),title:b.can&&!b.can.ship&&n?"Only today's batch can be marked as sent":null,onclick:shipBatch},S.busy==="ship"?"Marking…":"Mark as sent"),
-    shipped&&b.can&&b.can.unship?h("button",{type:"button",class:"btn","data-fk":"unship",disabled:!!S.busy,onclick:unshipBatch},"Undo sent"):null,
+  out.push(h("div",{class:"toolbar",role:"group","aria-label":"Shortlist actions"},
+    shipped?(b.can&&b.can.unship?h("button",{type:"button",class:"btn","data-fk":"unship",disabled:!!S.busy,onclick:unshipBatch},"Undo sent"):null)
+      :h("button",{type:"button",class:"btn primary","data-fk":"ship",disabled:!n||!!S.busy||!(b.can?b.can.ship:true),title:b.can&&!b.can.ship&&n?"Only today's shortlist can be marked as sent":"Record these openings as sent, so they never come back",onclick:shipBatch},S.busy==="ship"?"Marking…":"Mark as sent"),
+    h("span",{class:"sep","aria-hidden":"true"}),
+    h("span",{class:"btngroup"},
+      h("button",{type:"button",class:"btn","data-fk":"b-gs",disabled:!n,title:"Copies the shortlist and opens a blank Google Sheet to paste into",onclick:batchToSheets},"Open in Google Sheets"),
+      n?h("a",{class:"btn",href:`/api/batch/${idq}/export.xlsx`,download:`mesa_${b.batch_id}.xlsx`,"data-fk":"b-xlsx"},"Download Excel"):h("button",{type:"button",class:"btn",disabled:true},"Download Excel"),
+      n?h("a",{class:"btn",href:`/api/batch/${idq}/export.csv`,download:`mesa_${b.batch_id}.csv`,"data-fk":"b-csv"},"Download CSV"):h("button",{type:"button",class:"btn",disabled:true},"Download CSV")),
     h("span",{class:"grow"}),batchDay(b)===today||!todays.length?[checkOpt,buildBtn(false)]:null));
-  const canRm=!!(b.can&&b.can.replace)&&!S.busy;
-  out.push(n?h("div",{class:"panel list"+(S.dens==="compact"?" compact":"")},(b.jobs||[]).map((j,i)=>jobRow(j,"batch",{rank:i+1,
+  const canRm=!!(b.can&&b.can.replace)&&!S.busy&&!shipped,rowsAll=(b.jobs||[]).map((j,i)=>[j,i+1]),rowsShown=rowsAll.filter(([j])=>matchesQ(j));
+  if(S.q.trim())out.push(h("p",{class:"hintline"},`${rowsShown.length} of ${rowsAll.length} openings match the search.`));
+  out.push(n?h("div",{class:"panel list"+(S.dens==="compact"?" compact":"")},rowsShown.map(([j,i])=>jobRow(j,"batch",{rank:i,
       takeOut:canRm?h("button",{type:"button",class:"linkbtn","data-fk":"rm:"+j.id,title:"Take this one out and put the next best opening in its place","aria-label":`Take out ${j.title} at ${j.company} and replace it`,onclick:()=>removeRow({id:j.id,title:j.title,company:j.company})},"Take out"):null})))
-    :h("div",{class:"panel empty"},h("h3",null,"This batch has no openings"),h("p",null,b.shortfall_reason||"Nothing qualified.")));
+    :h("div",{class:"panel empty"},h("h3",null,"This shortlist has no openings"),h("p",null,b.shortfall_reason||"Nothing qualified.")));
   if(n)out.push(h("details",{class:"more"},h("summary",null,`Preview the sheet (${(b.columns||D.rules.output_columns||[]).length} columns, as it will be pasted)`),sheetTable(b)));
-  out.push(h("details",{class:"more"},h("summary",null,"Batch details"),h("section",{class:"panel card","aria-label":"Batch details"},
+  out.push(h("details",{class:"more"},h("summary",null,"Shortlist details: build time, link check and board mix"),h("section",{class:"panel card","aria-label":"Shortlist details"},
     h("div",{class:"kv"},h("span",null,"Built ",h("b",null,fmtWhen(b.created_at))),
       lc?h("span",null,lc.ran?["Links: ",h("b",null,`${lc.checked??0} opened and checked`),(lc.dead||[]).length?`, ${plural(lc.dead.length,"dead link")} replaced`:"",(lc.unverified||[]).length?`, ${lc.unverified.length} could not be checked`:""]:["Links: ",h("b",null,"not checked")]):null,
       b.totals?h("span",null,h("b",null,b.totals.available??"–")," openings were available",b.totals.already_shipped?`, ${b.totals.already_shipped} left out because they were sent before`:""):null),
@@ -824,19 +933,19 @@ async function buildBatch(){
   S.busy="build";D.batchErr="";render();
   const body={replace:true};if(check)body.check=true;
   try{const b=await(await post("/api/batch/build",body)).json();setBatch(b);
-    toast(b.complete?`Batch built: ${b.count??b.jobs.length} of ${b.size||20} openings.`:`Batch built, but it is short: ${b.shortfall_reason||""}`);
+    toast(b.complete?`Shortlist built: ${b.count??b.jobs.length} of ${b.size||20} openings.`:`Shortlist built, but it is short: ${b.shortfall_reason||""}`);
     S.busy="";await loadBatches(true)}
   catch(e){S.busy="";D.batchErr=e.message;D.batchUnavailable=e.status===503;render()}
 }
 async function shipBatch(){
   const b=D.batch;if(!b)return;
-  const n=b.count??b.jobs.length,body=[`The ${plural(n,"opening")} on screen will be recorded as sent. They will not appear in any future batch.`];
+  const n=b.count??b.jobs.length,body=[`The ${plural(n,"opening")} in this shortlist will be recorded as sent. They will not appear in any future shortlist.`];
   if(!b.complete)body.push(`This batch is not complete (${n} of ${b.size||20}). ${b.shortfall_reason||""} Mark it as sent anyway?`);
-  body.push("Do this only after you have sent the batch on. You can undo it today if it was a mistake.");
-  if(!await confirmBox({title:"Mark this batch as sent?",body,ok:b.complete?"Mark as sent":"Mark the short batch as sent"})){$('[data-fk="ship"]')?.focus();return}
+  body.push("Do this only after you have sent the shortlist on. You can undo it today with Undo sent.");
+  if(!await confirmBox({title:"Mark this shortlist as sent?",body,ok:b.complete?"Mark as sent":"Mark the short batch as sent"})){$('[data-fk="ship"]')?.focus();return}
   S.busy="ship";render();
   const payload={expected_ids:(b.jobs||[]).map(j=>j.id)};if(!b.complete)payload.allow_incomplete=true;
-  try{setBatch(await(await post(`/api/batch/${encodeURIComponent(b.batch_id)}/ship`,payload)).json());S.busy="";toast("Marked as sent. These openings will not appear in future batches.");await loadBatches(true)}
+  try{setBatch(await(await post(`/api/batch/${encodeURIComponent(b.batch_id)}/ship`,payload)).json());S.busy="";toast("Marked as sent. These openings will not appear in future shortlists.",h("button",{type:"button",class:"linkbtn",style:"margin-left:10px",onclick:()=>{$("#toast").hidden=true;unshipBatch()}},"Undo"),12000);await loadBatches(true)}
   catch(e){S.busy="";await batchConflict(e)}
 }
 async function batchConflict(e){D.batchErr=e.message;if(e.status===409&&D.batch){await loadBatch(D.batch.batch_id);D.batchErr=e.message}render()}
@@ -844,7 +953,7 @@ async function unshipBatch(){
   const b=D.batch;if(!b)return;
   if(!await confirmBox({title:"Undo 'sent'?",body:["The openings in this batch will be treated as not sent, so they can appear in a batch again."],ok:"Undo sent"}))return;
   S.busy="ship";render();
-  try{setBatch(await(await post(`/api/batch/${encodeURIComponent(b.batch_id)}/unship`,{})).json());S.busy="";toast("Undone. This batch is a draft again.");await loadBatches(true)}
+  try{setBatch(await(await post(`/api/batch/${encodeURIComponent(b.batch_id)}/unship`,{})).json());S.busy="";toast("Undone. This shortlist is a draft again.");await loadBatches(true)}
   catch(e){S.busy="";D.batchErr=e.message;render()}
 }
 async function removeRow(m){
@@ -881,10 +990,13 @@ function render(){
   const r=$("#rail");if(r)r.scrollTop=railTop;
   if(fk){const el=v.querySelector(`[data-fk="${CSS.escape(fk)}"]`);if(el&&!el.disabled)el.focus({preventScroll:true})}
   document.querySelectorAll("#dens button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.d===S.dens)));
+  document.querySelectorAll("#themeseg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.t===S.theme)));
+  $("#searchbox").hidden=S.tab==="health";
+  $("#q").placeholder=S.tab==="batch"?"Search this shortlist":S.tab==="review"?"Search jobs needing review":S.tab==="rejected"?"Search excluded jobs":"Search title, company, role or location";
   const s=D.status,H=D.health,goBtn=$("#go");
   $("#top").classList.toggle("run",!!s.running);goBtn.disabled=!!s.running;goBtn.textContent=s.running?"Refreshing…":"Refresh now";
   const every=(D.rules.schedule||{}).scrape_every_hours;
-  $("#meta").textContent=s.running?(s.step||"Reading the job boards…"):H.unfinished||H.not_published?"The last refresh did not finish":H.finished_at?`Last refresh finished ${fmtWhen(H.finished_at)}${every?` · refreshes by itself every ${every} hours`:""}`:D.loaded?"No refresh has run yet":"";
+  $("#meta").textContent=s.running?(s.step||"Reading the job boards…"):H.unfinished||H.not_published?"The last refresh did not finish":H.finished_at?`Last refresh ${fmtWhen(H.finished_at)} (${ago(H.finished_at)})`:D.loaded?"No refresh has run yet":"";
 }
 async function loadAll(){
   try{
@@ -912,11 +1024,13 @@ async function startRefresh(){
 }
 
 /* ================= events ================= */
-$("#q").addEventListener("input",e=>{S.q=e.target.value;S.limit=150;if(S.tab==="batch"||S.tab==="health"){S.tab="qualified";history.replaceState(null,"","#qualified")}if(S.tab==="rejected"&&S.q.trim())D.rules.checks.forEach(c=>S.groups.add(c.id));render()});
+$("#q").addEventListener("input",e=>{S.q=e.target.value;S.limit=150;if(S.tab==="rejected"&&S.q.trim())D.rules.checks.forEach(c=>S.groups.add(c.id));render()});
 $("#q").addEventListener("keydown",e=>{if(e.key==="Escape"){e.target.value="";S.q="";render();e.target.blur()}});
 $("#go").addEventListener("click",startRefresh);
-if(HOSTED){$("#go").hidden=true;const lo=h("a",{class:"btn",href:"/logout"},"Sign out");$("#go").after(lo)}
-$("#theme").addEventListener("click",()=>{S.theme=S.theme==="light"?"dark":"light";document.documentElement.dataset.theme=S.theme;LS.set("theme",S.theme)});
+if(HOSTED){$("#go").hidden=true;$("#signout").hidden=false}
+document.querySelectorAll("#themeseg button").forEach(b=>b.addEventListener("click",()=>{S.theme=b.dataset.t;document.documentElement.dataset.theme=S.theme;LS.set("theme",S.theme);render()}));
+document.addEventListener("click",e=>{const m=$("#settings");if(m.open&&!m.contains(e.target))m.open=false});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#settings").open){$("#settings").open=false;$("#settings summary").focus()}});
 document.querySelectorAll("#dens button").forEach(b=>b.addEventListener("click",()=>{S.dens=b.dataset.d;LS.set("dens",S.dens);render()}));
 document.addEventListener("keydown",e=>{if(e.key==="/"&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)&&!$("#dlg").open){e.preventDefault();$("#q").focus();$("#q").select()}});
 window.addEventListener("hashchange",()=>{const t=location.hash.slice(1);if(t!==S.tab&&TABS.some(x=>x[0]===t)){S.tab=t;render()}});
