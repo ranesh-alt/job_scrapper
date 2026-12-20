@@ -25,6 +25,8 @@ CACHE = "founders.json"
 SITE = "company_site"
 CANDIDATE = re.compile(r"\b(you|your|candidate|applicant|we are looking|looking for|we're looking|hiring|preferred|required|must have|should have|"
                        r"eligib|qualification|requirement|apply|ideal|experience in|years of)\b", re.I)
+STRONG = re.compile(r"\b(co-?founders?|founders?|co-?founded|founded|started by|promoters?|\bCEO\b|founding team)\b", re.I)
+NOISE = re.compile(r"donat|ranking|tops the|fireside|alumni day|convocation|speaks at|keynote|campus visit|list of|entrepreneurs list|self-made", re.I)
 FOUNDERS_OFFICE = re.compile(r"founder'?s?['’]?s?\s+office|office of (the )?(founder|ceo)", re.I)
 
 
@@ -50,7 +52,7 @@ def _label(label, text, end, campus):
     return label
 
 
-def schools_in(text, rules, bio=False):
+def schools_in(text, rules, bio=False, strict=False, company=None):
     """-> [(school label, evidence sentence)] for sentences about founders. bio=True: the text is a founder's own bio (no cue needed)."""
     inst, words, campus = _rx(rules)
     out, seen = [], set()
@@ -60,6 +62,8 @@ def schools_in(text, rules, bio=False):
             continue
         s = FOUNDERS_OFFICE.sub(" ", sent)
         if not bio and (not words.search(s) or CANDIDATE.search(s)):
+            continue
+        if strict and (not STRONG.search(s) or NOISE.search(s) or (company and names.key(company) not in names.key(s))):
             continue
         for label, rx in inst:
             for m in rx.finditer(s):
@@ -189,12 +193,9 @@ def from_google(job, ctx, budget):
         if isinstance(e, common.Blocked):
             common.record_block("google_search", ctx, str(e))
         return None
-    ck = names.key(company)
     for it in items:
-        text = f"{it.get('title') or ''}. {it.get('snippet') or ''}"
-        if ck and ck not in names.key(text) and company.lower() not in text.lower():
-            continue
-        found = schools_in(text, ctx.rules)
+        # strict: a sentence of the snippet itself must name the company, say founder / co-founder / founded / CEO and name the college
+        found = schools_in(it.get("snippet") or "", ctx.rules, strict=True, company=company)
         if found:
             return _result("found", found, "Google search result", it.get("link") or "")
     return _result("none_found", (), "Google search", "")
