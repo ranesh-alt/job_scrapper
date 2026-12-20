@@ -216,6 +216,16 @@ def run(ctx=None, only=None, build_batch=True, resume=False):
             for j in alive:
                 j.setdefault("_error", "Could not be processed (enrichment stopped)")
 
+        # founders from top colleges (rules.json > founders): never rejects; feeds the batch preference, the tag and the filter
+        try:
+            from .enrich import founders
+            live = [j for j in alive if not _failed(j)]
+            _log(f"Founders: looking for IIT / IIM / ISB / Ivy League and similar founders at {len({j.get('company') for j in live})} companies ...")
+            health["founders"] = founders.run(live, ctx)
+            errors += [f"founders: {e}" for e in health["founders"].get("errors", [])]
+        except Exception as e:
+            errors.append(f"founders lookup stopped: {type(e).__name__}: {str(e)[:200]}")
+
         # check 8: duplicates. Best copy of an opening first, so the weaker copy is the one marked duplicate.
         prio = {k: b.get("priority", 99) for k, b in ctx.rules["boards"].items()}
         from . import batch

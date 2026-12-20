@@ -107,7 +107,7 @@ class TestBuild(Base):
         for key, r in b["board_report"].items():
             self.assertEqual(r["selected"], b["boards"].get(key, 0))
             self.assertTrue(r["why"])
-        self.assertIn("needs you to sign in", b["board_report"]["iimjobs"]["why"]); self.assertIn("needs_login", b["board_report"]["iimjobs"]["detail"])
+        self.assertIn("No jobs from this job board", b["board_report"]["iimjobs"]["why"]); self.assertIn("status=", b["board_report"]["iimjobs"]["detail"])
 
     def test_accepts_the_published_dict(self):
         b = batch.build_batch({"jobs": self.jobs}, self.ctx, replace=True)

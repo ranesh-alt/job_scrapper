@@ -11,11 +11,12 @@
 import time
 
 from . import common, session
-from . import wellfound, iimjobs, linkedin, instahyre, cutshort, naukri, ycombinator, company_board
+from . import wellfound, iimjobs, linkedin, instahyre, cutshort, naukri, ycombinator, company_board, google_search
 
 ADAPTERS = {
     "wellfound": wellfound, "iimjobs": iimjobs, "linkedin": linkedin, "instahyre": instahyre,
-    "cutshort": cutshort, "naukri": naukri, "ycombinator": ycombinator, "company_board": company_board,
+    "cutshort": cutshort, "naukri": naukri, "ycombinator": ycombinator, "google_search": google_search,
+    "company_board": company_board,
 }
 
 

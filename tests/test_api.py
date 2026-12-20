@@ -257,7 +257,7 @@ class GetEndpoints(ApiCase):
         self.assertEqual(r.status, 200); self.assertApiHeaders(r)
         d = r.json()
         self.assertEqual(set(d["boards"]), set(schema.load_rules()["boards"]))
-        self.assertEqual(len(d["boards"]), 8)
+        self.assertEqual(len(d["boards"]), len(schema.load_rules()["boards"]))
         for b in d["boards"].values():
             self.assertIn(b["status"], ("ok", "partial", "blocked", "needs_login", "error"))
             self.assertLessEqual({"searches", "pages", "cards", "logged_in"}, set(b["stats"]))
@@ -1074,7 +1074,7 @@ class Freshness(ApiCase):
         self.edit(schema.HEALTH_FILE, lambda h: h.update(finished_at=None))
         h = self.get("/api/health").json()
         self.assertEqual((h["unfinished"], h["stale"], h["hours_since_finish"]), (True, False, None))
-        self.assertTrue(h["started_at"]); self.assertEqual(len(h["boards"]), 8)
+        self.assertTrue(h["started_at"]); self.assertEqual(len(h["boards"]), len(schema.load_rules()["boards"]))
 
     def test_run_that_was_not_published_is_reported(self):
         self.assertNotIn("not_published", self.get("/api/health").json())

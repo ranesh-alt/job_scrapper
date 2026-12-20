@@ -304,9 +304,20 @@ def _priority(rules, board):
     return p if isinstance(p, (int, float)) else float("inf")
 
 
+def _top_founders(j):
+    return (j.get("founders") or {}).get("status") == "found"
+
+
+def _founders_mode(rules):
+    return ((rules.get("founders") or {}).get("mode") or "tag").lower()
+
+
 def _rank_key(rules):
-    """Fewer unknown checks first, then newer post date, then an exact date before a relative one; board priority and id only break ties."""
-    return lambda j: (_unknowns(j), -_posted(j).toordinal(), 0 if j.get("posted_precision") == "exact" else 1, _priority(rules, j["source"]), str(j.get("id")))
+    """With founders.mode 'prefer': startups with a founder from a top college first. Then fewer unknown checks, then newer post
+    date, then an exact date before a relative one; board priority and id only break ties."""
+    prefer = _founders_mode(rules) == "prefer"
+    return lambda j: (0 if (not prefer or _top_founders(j)) else 1, _unknowns(j), -_posted(j).toordinal(),
+                      0 if j.get("posted_precision") == "exact" else 1, _priority(rules, j["source"]), str(j.get("id")))
 
 
 def _same_opening_key(rules):
@@ -501,6 +512,10 @@ def _candidates(jobs, ledger, ctx, dead_ids=(), removed_keys=()):
             continue
         if j.get("id") in dead_ids:
             stats["dead"] += 1
+            continue
+        if _founders_mode(rules) == "require" and not _top_founders(j):
+            totals["no_top_founders"] = totals.get("no_top_founders", 0) + 1
+            stats["no_top_founders"] += 1
             continue
         groups.setdefault(key, []).append(j)
     openings = []

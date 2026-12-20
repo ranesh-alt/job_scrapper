@@ -116,6 +116,7 @@ select.sel{border:1px solid var(--line);border-radius:8px;background:var(--panel
 .rail summary::-webkit-details-marker{display:none}.rail summary::before{content:"▸";font-size:10px;transition:transform .15s}.rail details[open]>summary::before{transform:rotate(90deg)}
 .rail summary .on{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:600;color:var(--accent)}
 .rail .opts{padding-top:4px}.rail .seg{display:flex;flex-direction:column;gap:2px;width:100%}.rail .seg button{display:flex;align-items:center;gap:8px;text-align:left}
+.tag.fnd{background:#e7f0ff;color:#1f4fa3}[data-theme="dark"] .tag.fnd{background:#1d2c47;color:#9cc0ff}
 .tag.unc{background:var(--unk-bg,var(--chip));color:var(--unk,var(--ink2));border:1px dashed var(--unk-line,var(--line))}
 .grp{margin-bottom:18px;border:0;padding:0;min-width:0}
 .grp legend,.grp h4{padding:0;margin:0 0 6px;font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);display:flex;justify-content:space-between;width:100%}
@@ -339,7 +340,7 @@ const WITHIN=[["all","Any time"],["1","Today or yesterday"],["3","3 days"],["7",
 const STATUS_WORD={pass:"Passed",fail:"Failed",unknown:"Could not check",review:"Needs a look",none:"Not run"};
 const STATUS_ICON={pass:"✓",fail:"✕",unknown:"?",review:"!",none:"–"};
 const BOARD_WORD={ok:"OK",partial:"Partly read",blocked:"Blocked",needs_login:"Needs sign-in",error:"Error",notrun:"Not read yet"};
-const FKEYS=["role","level","city","mode","edu","stage","src"];
+const FKEYS=["role","fnd","level","city","mode","edu","stage","src"];
 const S={tab:"batch",q:"",sort:"new",dens:LS.get("dens","comfy"),theme:LS.get("theme","light"),within:"all",ctc:"all",mesa:false,short:false,
   f:Object.fromEntries(FKEYS.map(k=>[k,new Set()])),expanded:new Set(),groups:new Set(),shortlist:new Set(LS.get("short",[])),railOpen:false,limit:150,
   batchId:null,linkCheck:null,busy:""};
@@ -360,6 +361,8 @@ async function decide(j,decision){
     toast(decision==="keep"?"Kept. It now counts as a qualified job and can go into a batch.":decision==="drop"?"Dropped. It will not be offered again.":"Your decision was undone.");
     await loadAll()}catch(e){toast(e.message)}}
 const prof=j=>j.company_profile||{};
+const topFounders=j=>(j.founders||{}).status==="found";
+const foundersTag=j=>topFounders(j)?h("span",{class:"tag fnd",title:(j.founders.evidence||"")+(j.founders.source?" — "+j.founders.source:"")},"Founders: "+j.founders.schools.slice(0,3).join(", ")):null;
 const boardLabel=k=>(D.rules.boards[k]||{}).label||k;
 const boardKeys=()=>Object.keys(D.rules.boards).sort((a,b)=>(D.rules.boards[a].priority??99)-(D.rules.boards[b].priority??99));
 const eduLabel=j=>(j.education||{}).label||"Not checked";
@@ -380,6 +383,7 @@ const FACETS=[
   {k:"edu",label:"Education asked",all:()=>["Master's/MBA required","Master's/MBA preferred","Not stated","Not checked"],of:j=>[eduLabel(j)]},
   {k:"stage",label:"Funding stage",all:()=>D.rules.funding_stages,of:j=>[stageOf(j)]},
   {k:"src",label:"Source board",all:boardKeys,of:j=>[j.source],name:boardLabel},
+  {k:"fnd",label:"Founders",all:()=>["From a top college","Not found yet"],of:j=>[topFounders(j)?"From a top college":"Not found yet"]},
 ];
 const hay=j=>[j.title,j.company,j.role,prof(j).about,(j.notes||[]).join(" "),(j.locations||[]).join(" "),boardLabel(j.source),j.reject_reason].join(" ").toLowerCase();
 const matchesQ=j=>{const t=S.q.trim().toLowerCase();return !t||t.split(/\s+/).every(w=>hay(j).includes(w))};
@@ -432,6 +436,9 @@ function detail(j){
   if(safeUrl(p.website))about.push(h("p",null,ext(p.website,"Company website ↗")));
   const facts=[p.headcount_band?`${p.headcount_band} people${p.headcount_source?" (from "+p.headcount_source+")":""}`:"Headcount not found",p.founded?"Founded "+p.founded:"",p.industry||"",p.company_type||""].filter(Boolean);
   about.push(h("p",{class:"muted"},facts.join(" · ")));
+  {const f=j.founders||{};
+   about.push(f.status==="found"?h("p",null,h("b",null,"Founders: "),f.schools.join(", "),f.evidence?h("span",{class:"muted"},` (“${f.evidence}”${f.source?", "+f.source:""})`):null,safeUrl(f.url)?[" ",ext(f.url,"source ↗")]:null)
+     :h("p",{class:"muted"},f.status==="none_found"?"No founder from a top college found"+(f.source?` (looked at: ${f.source})`:"")+".":"Founders' colleges not checked yet."))}
   const posting=[h("p",null,boardLabel(j.source)," · posted ",j.posted_at||"date not found",j.posted_precision==="relative"?" (date worked out from “x days ago”)":"",j.is_repost?" · repost"+(j.original_posted_at?", first posted "+j.original_posted_at:""):"")];
   posting.push(h("p",null,"CTC: ",ctcOf(j)," · Work mode: ",modeOf(j)," · ",(j.locations||[]).join(", ")||"location not found"));
   if(j.experience_text||j.years_min!=null)posting.push(h("p",null,"Experience asked: ",j.experience_text||`${j.years_min}+ years`));
@@ -448,7 +455,7 @@ function jobRow(j,kind){
   const main=h("div",null,
     h("h3",{class:"title"},ext(j.url,j.title||"(no title)")),
     h("div",{class:"co"},logo(j),h("span",{class:"name"},j.company||"Company not named"),p.about?h("span",{class:"about",title:p.about},p.about):h("span",{class:"about muted"},"No company description found")),
-    h("div",{class:"tags"},h("span",{class:"tag role"},j.role||"Role not set"),j.level?h("span",{class:"tag"},j.level):null,h("span",{class:"tag src"},"Source: "+boardLabel(j.source)),p.on_mesa_list?h("span",{class:"tag mesa"},"On Mesa list"):null,
+    h("div",{class:"tags"},h("span",{class:"tag role"},j.role||"Role not set"),j.level?h("span",{class:"tag"},j.level):null,h("span",{class:"tag src"},"Source: "+boardLabel(j.source)),foundersTag(j),p.on_mesa_list?h("span",{class:"tag mesa"},"On Mesa list"):null,
       j.is_repost?h("span",{class:"tag"},"Repost"):null,j.sent?h("span",{class:"tag sent",title:"Already in a batch that was sent"},"Already sent"):null,
       j.decision&&j.decision.decision==="keep"?h("span",{class:"tag"},"Kept by a person ",h("button",{type:"button",class:"linkbtn","data-fk":"undo:"+j.id,onclick:()=>decide(j,"clear")},"undo")):null,
       kind==="review"?null:checkSummary(j)),
@@ -497,6 +504,7 @@ function rail(){
   const F=Object.fromEntries(FACETS.map(f=>[f.k,f]));
   return h("aside",{class:"rail panelish"+(S.railOpen?" open":""),id:"rail","aria-label":"Filters"},
     facet(F.role),
+    facet(F.fnd),
     facet(F.city),
     radio("within","Posted within",WITHIN,v=>cnt("within",j=>v==="all"||(j.age_days!=null&&j.age_days<=+v))),
     radio("ctc","CTC",[["all","Any"],["listed","Listed"],["hidden","Not listed"]],v=>cnt("ctc",j=>v==="all"||(v==="listed")===!!(j.ctc||{}).listed)),
