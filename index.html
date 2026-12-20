@@ -401,7 +401,6 @@ const PRED={
   q:matchesQ,
   within:j=>S.within==="all"||(j.age_days!=null&&j.age_days<=+S.within),
   ctc:j=>S.ctc==="all"||(S.ctc==="listed")===!!(j.ctc||{}).listed,
-  mesa:j=>!S.mesa||!!prof(j).on_mesa_list,
   short:j=>!S.short||S.shortlist.has(j.id),
 };
 for(const f of FACETS)PRED[f.k]=j=>!S.f[f.k].size||f.of(j).some(v=>S.f[f.k].has(v));
@@ -438,17 +437,21 @@ function checksList(j){
 function detail(j){
   const p=prof(j),e=j.education||{};
   const fund=[];
-  if(p.funding_stage)fund.push(h("p",null,h("b",null,p.funding_stage),p.raised_usd?` · ${usd(p.raised_usd)} raised in total`:""));else fund.push(h("p",{class:"muted"},"No funding information found."));
-  if(p.latest_round)fund.push(h("p",null,"Latest round: ",p.latest_round,p.latest_round_date?", "+p.latest_round_date:""));
-  if(p.investors)fund.push(h("p",null,"Investors: ",p.investors));
-  if(safeUrl(p.funding_url))fund.push(h("p",null,ext(p.funding_url,`Source: ${p.funding_source||"funding page"} ↗`)));
+  if(p.funding_stage||p.latest_round||p.raised_usd){
+    fund.push(h("p",null,h("b",null,p.funding_stage||"Funded"),p.raised_usd?` · ${usd(p.raised_usd)} raised in total`:""));
+    if(p.latest_round&&p.latest_round!==p.funding_stage)fund.push(h("p",null,"Latest round: ",p.latest_round,p.latest_round_date?", "+p.latest_round_date:""));
+    if(p.investors)fund.push(h("p",null,"Investors: ",p.investors));
+    if(safeUrl(p.funding_url))fund.push(h("p",null,ext(p.funding_url,`Source: ${p.funding_source||"funding page"} ↗`)));
+  }else fund.push(h("p",{class:"muted"},"No funding round found in public sources (Wellfound, Tracxn, news). Often means bootstrapped or not announced."));
+  if(p.founded)fund.push(h("p",{class:"muted"},"Founded "+p.founded));
   const about=[h("p",null,p.about_long||p.about||h("span",{class:"muted"},"No description found yet."))];
   if(safeUrl(p.website))about.push(h("p",null,ext(p.website,"Company website ↗")));
   const facts=[p.headcount_band?`${p.headcount_band} people${p.headcount_source?" (from "+p.headcount_source+")":""}`:"Headcount not found",p.founded?"Founded "+p.founded:"",p.industry||"",p.company_type||""].filter(Boolean);
   about.push(h("p",{class:"muted"},facts.join(" · ")));
   {const f=j.founders||{};
    about.push(f.status==="found"?h("p",null,h("b",null,"Founders: "),f.schools.join(", "),f.evidence?h("span",{class:"muted"},` (“${f.evidence}”${f.source?", "+f.source:""})`):null,safeUrl(f.url)?[" ",ext(f.url,"source ↗")]:null)
-     :h("p",{class:"muted"},f.status==="none_found"?"No founder from a top college found"+(f.source?` (looked at: ${f.source})`:"")+".":"Founders' colleges not checked yet."))}
+     :h("p",{class:"muted"},f.status==="none_found"?`Founders: no IIT / IIM / ISB / Ivy League or similar college found${f.source?" ("+f.source+")":""}.`
+        :"Founders: will be looked up in the next refresh."))}
   const posting=[h("p",null,boardLabel(j.source)," · posted ",j.posted_at||"date not found",j.posted_precision==="relative"?" (date worked out from “x days ago”)":"",j.is_repost?" · repost"+(j.original_posted_at?", first posted "+j.original_posted_at:""):"")];
   posting.push(h("p",null,"CTC: ",ctcOf(j)," · Work mode: ",modeOf(j)," · ",(j.locations||[]).join(", ")||"location not found"));
   if(j.experience_text||j.years_min!=null)posting.push(h("p",null,"Experience asked: ",j.experience_text||`${j.years_min}+ years`));
@@ -465,7 +468,7 @@ function jobRow(j,kind){
   const main=h("div",null,
     h("h3",{class:"title"},ext(j.url,j.title||"(no title)")),
     h("div",{class:"co"},logo(j),h("span",{class:"name"},j.company||"Company not named"),p.about?h("span",{class:"about",title:p.about},p.about):h("span",{class:"about muted"},"No company description found")),
-    h("div",{class:"tags"},h("span",{class:"tag role"},j.role||"Role not set"),j.level?h("span",{class:"tag"},j.level):null,h("span",{class:"tag src"},"Source: "+boardLabel(j.source)),foundersTag(j),p.on_mesa_list?h("span",{class:"tag mesa"},"On Mesa list"):null,
+    h("div",{class:"tags"},h("span",{class:"tag role"},j.role||"Role not set"),j.level?h("span",{class:"tag"},j.level):null,h("span",{class:"tag src"},"Source: "+boardLabel(j.source)),foundersTag(j),
       j.is_repost?h("span",{class:"tag"},"Repost"):null,j.sent?h("span",{class:"tag sent",title:"Already in a batch that was sent"},"Already sent"):null,
       j.decision&&j.decision.decision==="keep"?h("span",{class:"tag"},"Kept by a person ",h("button",{type:"button",class:"linkbtn","data-fk":"undo:"+j.id,onclick:()=>decide(j,"clear")},"undo")):null,
       kind==="review"?null:checkSummary(j)),
@@ -519,9 +522,8 @@ function rail(){
     radio("within","Posted within",WITHIN,v=>cnt("within",j=>v==="all"||(j.age_days!=null&&j.age_days<=+v))),
     radio("ctc","CTC",[["all","Any"],["listed","Listed"],["hidden","Not listed"]],v=>cnt("ctc",j=>v==="all"||(v==="listed")===!!(j.ctc||{}).listed)),
     facet(F.mode),facet(F.level),facet(F.stage),facet(F.edu),facet(F.src),
-    grp("more","More",(S.mesa||S.short)?"on":"",[
-      box("f:mesa","On Mesa list",cnt("mesa",j=>!!prof(j).on_mesa_list),S.mesa,e=>{S.mesa=e.target.checked;render()}),
-      box("f:short","Shortlisted",cnt("short",j=>S.shortlist.has(j.id)),S.short,e=>{S.short=e.target.checked;render()})]),
+    grp("more","Shortlist",S.short?"on":"",[
+      box("f:short","Shortlisted only",cnt("short",j=>S.shortlist.has(j.id)),S.short,e=>{S.short=e.target.checked;render()})]),
     filtersOn()?h("button",{type:"button",class:"btn",style:"width:100%;margin-top:10px","data-fk":"clearall",onclick:clearFilters},"Clear all filters"):null);
 }
 function pills(){
@@ -529,7 +531,6 @@ function pills(){
   for(const f of FACETS)S.f[f.k].forEach(v=>pill(f.name?f.name(v):v,()=>S.f[f.k].delete(v)));
   if(S.within!=="all")pill("Posted in the last "+(S.within==="1"?"24 hours":S.within+" days"),()=>{S.within="all"});
   if(S.ctc!=="all")pill(S.ctc==="listed"?"CTC listed":"CTC not listed",()=>{S.ctc="all"});
-  if(S.mesa)pill("On Mesa list",()=>{S.mesa=false});
   if(S.short)pill("Shortlisted",()=>{S.short=false});
   if(S.q.trim())pill(`Search: “${S.q.trim()}”`,()=>{S.q="";$("#q").value=""});
   return out.length?h("div",{class:"pills","aria-label":"Filters in use"},out):null;

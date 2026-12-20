@@ -42,7 +42,7 @@ class Extract(unittest.TestCase):
         j = schema.new_job("wellfound", "1", "https://e.com/1", "Product Manager", "Cashflo")
         j["company_profile"] = {"name": "Cashflo", "about": "Our own words.", "website": None}
         schema.check(j, "company", "unknown", "Headcount not verified")
-        with mock.patch.object(search_api, "search", lambda q, ctx, **k: SERPER):
+        with mock.patch.object(search_api, "search", lambda q, ctx, **k: SERPER), mock.patch.object(websearch, "homepage_about", lambda u, c: None):
             st = websearch.run([j], ctx)
         p = j["company_profile"]
         self.assertEqual(p["about"], "Our own words.", "never overwrites")
