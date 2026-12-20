@@ -119,8 +119,11 @@ def to_profile(rec, rules):
         out["about_source"] = "Claude research"
     if rec.get("sector"):
         out["industry"] = str(rec["sector"])[:80]
-    if rec.get("website") and str(rec["website"]).startswith("http"):
-        out["website"] = rec["website"]
+    site = str(rec.get("website") or "").strip()
+    if site and not site.startswith("http") and re.match(r"^[\w.-]+\.[a-z]{2,}(/\S*)?$", site, re.I):
+        site = "https://" + site                                     # 'delhivery.com' is a website too
+    if site.startswith("http"):
+        out["website"] = site
     if isinstance(rec.get("founded_year"), int) and 1900 < rec["founded_year"] <= date.today().year:
         out["founded"] = rec["founded_year"]
     if rec.get("headquarters"):
