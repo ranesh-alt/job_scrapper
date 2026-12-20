@@ -7,8 +7,8 @@ from unittest import mock
 from mesa import schema, pipeline, sources
 from mesa.context import Ctx
 
-MBA_JD = "About Acme Labs: we build payments software. You will own the roadmap with the founders. MBA from a Tier 1 institute required. 3-5 years of experience. " * 3
-BACH_JD = "About Acme Labs: we build payments software. Bachelor's degree in any discipline. 2+ years of experience in sales. You will manage accounts. " * 3
+MBA_JD = "About Acme Labs: we build payments software. About the role: you will own the roadmap with the founders. MBA from a Tier 1 institute required. 3-5 years of experience. " * 3
+BACH_JD = "About Acme Labs: we build payments software. Requirements: Bachelor's degree in any discipline. 2+ years of experience in sales. You will manage accounts. " * 3
 
 
 def result(key, jobs, status="ok", reason=""):
@@ -33,7 +33,8 @@ class PipelineCase(unittest.TestCase):
 
     def job(self, n, board="wellfound", title="Product Manager", company=None, days=1, jd="", complete=False, **kw):
         return schema.new_job(board, f"t{n}", f"https://example.com/{board}/{n}", title, company or f"Acme Labs {n}", locations_raw=["Bengaluru"],
-                              posted_at=(self.day - timedelta(days=days)).isoformat(), posted_precision="exact", description=jd, description_complete=complete, **kw)
+                              posted_at=(self.day - timedelta(days=days)).isoformat(), posted_precision="exact", description=jd, description_complete=complete,
+                              company_hints=kw.pop("company_hints", {"headcount": 40, "founded": 2021, "industry": "Software Development", "company_type": "Privately Held"}), **kw)
 
     def run_with(self, results, jd_by_id=None, **kw):
         jd_by_id = jd_by_id or {}

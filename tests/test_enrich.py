@@ -116,6 +116,13 @@ REVIEW_EDUCATION = [
     ("Over the years, we have facilitated admissions for various academic pursuits including undergraduate, postgraduate, IT, engineering and medicine.", "not_stated"),
     ("In the USA, We have a registered company in the same name of Revenue Masters Billing Solutions.", "not_stated"),
     ("Why join us: work with a leadership team of IIM alumni and get a sponsored executive MBA.", "not_stated"),
+    ("In 2015, 3 graduates from IIT came together with a common vision.", "not_stated"),                                   # real Cutshort tagline
+    ("Career counselling & guidance programs for school, college students & graduates.", "not_stated"),                   # real Cutshort tagline
+    ("Open to : Fresh Graduates", "not_stated"),                                                                           # real LinkedIn snippet: seniority, not a degree
+    ("We are hiring for an entry-level Chief of Staff track, designed for exceptionally sharp, fast-learning graduates.", "not_stated"),   # real Instahyre JD
+    ("Recent graduates (Class of 2024, 2025 or 2026)", "not_stated"),                                                      # real Instahyre JD
+    ("Graduate from a well-regarded institute, with a strong academic record.", "bachelors_only"),                         # real Instahyre JD
+    ("You are a graduate from a Tier 1 institute.", "bachelors_only"),                                                     # real Instahyre JD
     # EDU-2 / J-11: a degree named only to say it is not asked, and Naukri's form block
     ("Any graduate. MBA not required.", "bachelors_only"),
     ("Bachelor's degree required. No MBA needed.", "bachelors_only"),

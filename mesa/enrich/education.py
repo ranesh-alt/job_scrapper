@@ -58,7 +58,7 @@ ROLE_HDR = re.compile(r"^\W*(?:(?:key\s+|job\s+|basic\s+|minimum\s+|preferred\s+
                       r"you\s+(?:will|should|must|are|have)|ideal\s+candidate|the\s+ideal|desired\s+candidate|we(?:'re|\s+are)\s+looking\s+for|looking\s+for)\b", re.I)
 # a sentence in the company's own voice
 COMPANY_VOICE = re.compile(_B + r"(?:(?:co-?)?founded\s+(?:by|in)|founding\s+team\s+(?:of|from|includes|comprises|has)|backed\s+by|funded\s+by|started\s+by|built\s+by|"
-                           r"incubated|accelerated\s+by|alumni[\s-](?:led|founded|run|backed)|alumni\s+network|leadership\s+team\s+(?:of|from|includes|comprises|has|is)|"
+                           r"incubated|accelerated\s+by|came\s+together|set\s+out\s+to|alumni[\s-](?:led|founded|run|backed)|alumni\s+network|leadership\s+team\s+(?:of|from|includes|comprises|has|is)|"
                            r"our\s+(?:team|clients?|customers?|investors?|partners?|portfolio|mission|vision|platform|products?|company|story|journey|founders?)|"
                            r"team\s+(?:from|comprises|includes)|team\s+of\s+(?:ex-|alumni|iit|iim|former)|clients?\s+include|customers?\s+include|"
                            r"trusted\s+by|headquartered|portfolio\s+compan\w+)" + _E, re.I)
@@ -91,9 +91,10 @@ DEGREE_IN_BAD_PREV = re.compile(r"\b(?:high|higher|great|greater|large|larger|si
 EXTRA_BACHELORS = [
     r"(?i:under-?grad(?:uate)?s?)(?!\s+(?:students?|courses?|program(?:me)?s?|admissions?|colleges?|studies|level))",
     # 'graduate' as a noun for the candidate: "graduate from", "Engineering graduate", "a graduate with"
-    r"(?i:(?:(?:engineering|commerce|science|arts|law|management|business|economics|college|university|fresh|recent|tech(?:nical)?|iit|nit|bits|iiit|srcc|du)\s+|\ban?\s+|\bbe\s+an?\s+)graduates?)"
+    # ('fresh graduates', 'recent graduates', 'sharp graduates' say how junior the role is, not which degree: they are not read as a requirement)
+    r"(?i:(?:(?:engineering|commerce|science|arts|law|management|business|economics|tech(?:nical)?|iit|nit|bits|iiit|srcc|du)\s+|\ban?\s+|\bbe\s+an?\s+)graduates?)"
     r"(?!\s+(?:trainee|engineer\s+trainee|program(?:me)?|school|students?|hiring|level\s+hiring|to\b|into\b))",
-    r"(?i:graduates?)(?=\s+(?:from|in|with|of\s+(?:any|an?)\b|degree|or\b|only|preferred|required|is\b|are\b)|\s*[/,(]|\s*[.)]?\s*$)",
+    r"(?<!\d\s)(?i:graduates?)(?=\s+(?:from|in|with|of\s+(?:any|an?)\b|degree)|\s*/)",
     r"B\.?S\.?(?=\s*/|\s+in\b|\s+degree|\s+or\b)", r"B\.?E\.?(?=\s*/|\s*,|\s+in\b|\s+or\b|\s*\()", r"B\.?A\.?(?=\s*/\s*B|\s+degree|\s+in\s+[A-Z])",
     r"(?i:(?:engineering|college|university|technical)\s+degree)", r"(?i:degree\s+from)", r"(?i:engineer(?:ing)?\s+from\s+(?:an?\s+|the\s+)?(?:top|tier|premier|reputed|leading|iit|nit|bits))",
 ]
