@@ -1002,6 +1002,10 @@ def apply_cheap_checks(job, ctx):
 
     job["ctc"] = parse_ctc(job.get("ctc_text"), rules, job.get("ctc_hidden_band"))
     ctc_status, ctc_detail = ctc_check(job["ctc"], rules)
+    # 'Remote' with no place named and pay in US dollars: usually a US role. Never a silent pass: a person checks it is open in India.
+    if (loc["status"] == "pass" and job["locations"] == [(rules["locations"].get("remote_india") or {}).get("label", "Remote")]
+            and (job["ctc"] or {}).get("currency") == "USD" and not re.search(r"\bindia\b|\bIST\b", " ".join(job.get("locations_raw") or []), re.I)):
+        loc = dict(loc, status="review", detail="Remote, paid in US dollars, and the post never says India: check the role is open to people in India")
 
     for cid, status, detail in (("title", m["status"], m["detail"]), ("age", age["status"], age["detail"]),
                                 ("location", loc["status"], loc["detail"]), ("ctc", ctc_status, ctc_detail)):
