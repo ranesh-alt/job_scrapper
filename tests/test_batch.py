@@ -92,7 +92,7 @@ class Base(unittest.TestCase):
 # ---------------------------------------------------------------------------------------------- selection
 class TestBuild(Base):
     def test_full_batch_from_fixtures(self):
-        b = batch.build_batch(self.jobs, self.ctx)
+        b = batch.build_batch(self.jobs, self.ctx, replace=True)
         self.assertEqual(b["batch_id"], f"BATCH-{self.today.isoformat()}")
         self.assertEqual((b["count"], b["complete"], b["shortfall_reason"], b["status"]), (20, True, "", "draft"))
         self.assertEqual(b["sourcing_day"], self.today.isoformat())
@@ -107,22 +107,22 @@ class TestBuild(Base):
         for key, r in b["board_report"].items():
             self.assertEqual(r["selected"], b["boards"].get(key, 0))
             self.assertTrue(r["why"])
-        self.assertIn("needs_login", b["board_report"]["iimjobs"]["why"])
+        self.assertIn("needs you to sign in", b["board_report"]["iimjobs"]["why"]); self.assertIn("needs_login", b["board_report"]["iimjobs"]["detail"])
 
     def test_accepts_the_published_dict(self):
-        b = batch.build_batch({"jobs": self.jobs}, self.ctx)
+        b = batch.build_batch({"jobs": self.jobs}, self.ctx, replace=True)
         self.assertEqual(b["count"], 20)
 
     def test_review_and_rejected_never_selected(self):
-        b = batch.build_batch(self.jobs, self.ctx)
+        b = batch.build_batch(self.jobs, self.ctx, replace=True)
         self.assertEqual({j["verdict"] for j in b["jobs"]}, {"qualified"})
         bad = {j["id"] for j in self.jobs if j["verdict"] != "qualified"}
         self.assertEqual(len(bad), 47)
         self.assertFalse(bad & ({j["id"] for j in b["jobs"]} | set(b["reserve"])))
         only_bad = [j for j in self.jobs if j["verdict"] != "qualified"]
-        b = batch.build_batch(only_bad, self.ctx)
+        b = batch.build_batch(only_bad, self.ctx, replace=True)
         self.assertEqual((b["count"], b["complete"]), (0, False))
-        self.assertEqual(b["shortfall_reason"], "0 of 20: no qualified openings are available")
+        self.assertEqual(b["shortfall_reason"], "No openings are ready to send.")
 
     def test_prefers_verified_then_newer_then_exact_date(self):
         rules = copy.deepcopy(RULES)
@@ -131,62 +131,62 @@ class TestBuild(Base):
         t = self.today
         newest_unknown = make_job(1, "linkedin", t, age=0, unknown=1)
         older_clean = make_job(2, "naukri", t, age=3)
-        self.assertEqual(batch.build_batch([newest_unknown, older_clean], ctx)["jobs"][0]["id"], older_clean["id"])
+        self.assertEqual(batch.build_batch([newest_unknown, older_clean], ctx, replace=True)["jobs"][0]["id"], older_clean["id"])
         newer_clean = make_job(3, "cutshort", t, age=1)
-        self.assertEqual(batch.build_batch([older_clean, newer_clean, newest_unknown], ctx)["jobs"][0]["id"], newer_clean["id"])
+        self.assertEqual(batch.build_batch([older_clean, newer_clean, newest_unknown], ctx, replace=True)["jobs"][0]["id"], newer_clean["id"])
         relative = make_job(4, "wellfound", t, age=1, precision="relative")
-        b = batch.build_batch([relative, newer_clean, older_clean], ctx)
+        b = batch.build_batch([relative, newer_clean, older_clean], ctx, replace=True)
         self.assertEqual(b["jobs"][0]["id"], newer_clean["id"])
         self.assertEqual(b["reserve"], [relative["id"], older_clean["id"]])
         self.assertTrue(b["complete"])
 
     def test_shortfall_too_few_qualified(self):
         jobs = self.many({"linkedin": 3, "naukri": 3, "wellfound": 3, "cutshort": 3, "ycombinator": 2})
-        b = batch.build_batch(jobs, self.ctx)
+        b = batch.build_batch(jobs, self.ctx, replace=True)
         self.assertEqual((b["count"], b["complete"]), (14, False))
-        self.assertEqual(b["shortfall_reason"], "14 of 20: only 14 qualified openings available")
+        self.assertEqual(b["shortfall_reason"], "Only 14 openings are ready to send; a full batch is 20.")
         self.assertCaps(b)
         self.assertEqual(b["reserve"], [])
 
     def test_shortfall_only_three_boards(self):
         jobs = self.many({"linkedin": 22, "naukri": 7, "wellfound": 2})
-        b = batch.build_batch(jobs, self.ctx)
+        b = batch.build_batch(jobs, self.ctx, replace=True)
         self.assertEqual((b["count"], b["complete"]), (17, False))
         self.assertEqual(b["boards"], {"linkedin": 8, "naukri": 7, "wellfound": 2})
         r = b["shortfall_reason"]
-        self.assertTrue(r.startswith("17 of 20: 31 qualified openings available, but only 3 boards returned qualified jobs (LinkedIn 22, Naukri 7, Wellfound 2) and a batch needs at least 4"), r)
-        self.assertIn("the limit of 8 per board holds back 3 (LinkedIn 22 available, 8 used)", r)
+        self.assertTrue(r.startswith("17 of 20 openings chosen; 31 are ready to send. Only 3 job boards had openings ready today (LinkedIn 22, Naukri 7, Wellfound 2); a batch needs at least 4."), r)
+        self.assertIn("No more than 8 may come from one job board, which leaves out 3 (LinkedIn has 22)", r)
         self.assertCaps(b)
 
     def test_twenty_rows_from_three_boards_is_not_complete(self):
-        b = batch.build_batch(self.many({"linkedin": 10, "naukri": 10, "wellfound": 10}), self.ctx)
+        b = batch.build_batch(self.many({"linkedin": 10, "naukri": 10, "wellfound": 10}), self.ctx, replace=True)
         self.assertEqual((b["count"], b["complete"]), (20, False))
-        self.assertIn("20 of 20", b["shortfall_reason"])
-        self.assertIn("only 3 boards returned qualified jobs (Wellfound 10, LinkedIn 10, Naukri 10) and a batch needs at least 4", b["shortfall_reason"])
+        self.assertIn("20 openings chosen, but they come from only 3 job boards", b["shortfall_reason"])
+        self.assertIn("Only 3 job boards had openings ready today (Wellfound 10, LinkedIn 10, Naukri 10)", b["shortfall_reason"])
         self.assertCaps(b)
         with self.assertRaises(batch.BatchIncomplete):
             batch.ship_batch(b["batch_id"], self.ctx)
 
     def test_shortfall_per_board_cap_is_the_only_obstacle(self):
         jobs = self.many({"linkedin": 22, "naukri": 3, "wellfound": 3, "cutshort": 3})
-        b = batch.build_batch(jobs, self.ctx)
+        b = batch.build_batch(jobs, self.ctx, replace=True)
         self.assertEqual((b["count"], b["complete"]), (17, False))
         self.assertEqual(b["boards"]["linkedin"], LIM["max_per_board"], "the cap is never broken")
         r = b["shortfall_reason"]
-        self.assertTrue(r.startswith("17 of 20: 31 qualified openings available, and the only thing preventing a full batch is the limit of 8 per board (LinkedIn 22 available, 8 used)"), r)
-        self.assertIn("kept, not broken", r)
-        self.assertIn("14 held back by the limit of 8 per board", b["board_report"]["linkedin"]["why"])
+        self.assertTrue(r.startswith("17 of 20 openings chosen; 31 are ready to send. The only thing in the way of a full batch is the limit per job board: no more than 8 may come from one job board (LinkedIn has 22)."), r)
+        self.assertIn("The limit was kept, so the batch is 3 short.", r)
+        self.assertIn("14 not chosen: no more than 8 may come from one job board", b["board_report"]["linkedin"]["why"])
         self.assertCaps(b)
 
     def test_shortfall_per_company_cap(self):
         boards = ["linkedin", "naukri", "wellfound", "cutshort", "ycombinator"]
         titles = ["Product Manager", "Growth Manager", "Chief of Staff", "Strategy Manager", "Program Manager", "Revenue Manager"]
         jobs = [make_job(c * 10 + t, boards[(c + t) % 5], self.today, company=f"Big Co {c}", title=titles[t], age=t) for c in range(5) for t in range(6)]
-        b = batch.build_batch(jobs, self.ctx)
+        b = batch.build_batch(jobs, self.ctx, replace=True)
         self.assertEqual((b["count"], b["complete"]), (10, False))
         r = b["shortfall_reason"]
-        self.assertTrue(r.startswith("10 of 20: 30 qualified openings available, but the limit of 2 per company holds back 10 (Big Co "), r)
-        self.assertIn("6 openings, 2 used", r)
+        self.assertTrue(r.startswith("10 of 20 openings chosen; 30 are ready to send. No more than 2 may come from one company, which leaves out 10 (Big Co "), r)
+        self.assertIn("Big Co 0 has 6", r)
         self.assertNotIn("per board", r)
         self.assertCaps(b)
 
@@ -198,7 +198,7 @@ class TestBuild(Base):
         t = self.today
         jobs = [make_job(1, "linkedin", t, company="A Co", age=0), make_job(2, "naukri", t, company="A Co", title="Growth Manager", age=1),
                 make_job(3, "linkedin", t, company="B Co", age=2)]
-        b = batch.build_batch(jobs, ctx)
+        b = batch.build_batch(jobs, ctx, replace=True)
         self.assertEqual((b["count"], b["complete"]), (2, True))
         self.assertEqual({j["id"] for j in b["jobs"]}, {"naukri:t2", "linkedin:t3"})
 
@@ -208,7 +208,7 @@ class TestBuild(Base):
         for j in jobs:
             j["posted_at"], j["age_days"] = self.today.isoformat(), 0
         jobs.append(make_job(99, "cutshort", self.today, age=6))
-        b = batch.build_batch(jobs, self.ctx)
+        b = batch.build_batch(jobs, self.ctx, replace=True)
         self.assertEqual((b["count"], b["complete"], len(b["boards"])), (20, True, 4))
         self.assertCaps(b)
 
@@ -221,12 +221,12 @@ class TestBuild(Base):
         tie_naukri = make_job(5, "naukri", t, company="Beta Works", age=0)
         for j in (clean_naukri, unknown_wellfound):
             j["dedupe_key"] = "acme labs|product manager"
-        b = batch.build_batch([unknown_wellfound, clean_naukri, tie_naukri, tie_linkedin, tie_wellfound], self.ctx)
+        b = batch.build_batch([unknown_wellfound, clean_naukri, tie_naukri, tie_linkedin, tie_wellfound], self.ctx, replace=True)
         self.assertEqual(sorted(j["id"] for j in b["jobs"]), ["naukri:t1", "wellfound:t4"])   # fewer unknown checks; then lower board priority
         self.assertEqual(b["totals"]["duplicates_collapsed"], 3)
         self.assertEqual(b["totals"]["available"], 2)
         self.assertEqual(b["reserve"], [])
-        self.assertEqual(b["shortfall_reason"].split(",")[0], "2 of 20: only 2 qualified openings available")
+        self.assertTrue(b["shortfall_reason"].startswith("Only 2 openings are ready to send; a full batch is 20."), b["shortfall_reason"])
 
     def test_unusable_and_too_old_jobs_are_left_out_and_counted(self):
         t = self.today
@@ -236,22 +236,22 @@ class TestBuild(Base):
         no_date["posted_at"] = None
         stale["posted_at"] = (t - timedelta(days=RULES["post_age"]["max_days"] + 1)).isoformat()
         good = make_job(9, "naukri", t)
-        b = batch.build_batch([no_key, no_link, no_date, stale, good], self.ctx)
+        b = batch.build_batch([no_key, no_link, no_date, stale, good], self.ctx, replace=True)
         self.assertEqual([j["id"] for j in b["jobs"]], [good["id"]])
         self.assertEqual((b["totals"]["unusable"], b["totals"]["too_old"]), (3, 1))
-        self.assertIn("3 qualified jobs left out", b["shortfall_reason"])
-        self.assertIn("1 job now older than the post-age limit", b["shortfall_reason"])
+        self.assertIn("3 could not be used because the link, the post date or the company name is missing", b["shortfall_reason"])
+        self.assertIn("1 is now older than 7 days", b["shortfall_reason"])
 
     def test_build_does_not_change_the_callers_jobs(self):
         before = copy.deepcopy(self.jobs)
-        batch.build_batch(self.jobs, self.ctx)
+        batch.build_batch(self.jobs, self.ctx, replace=True)
         self.assertEqual(self.jobs, before)
 
 
 # ---------------------------------------------------------------------------------------------- ledger, ids, shipping
 class TestLedgerAndLifecycle(Base):
     def test_build_ship_build_has_no_repeats(self):
-        first = batch.build_batch(self.jobs, self.ctx)
+        first = batch.build_batch(self.jobs, self.ctx, replace=True)
         shipped = batch.ship_batch(first["batch_id"], self.ctx)
         self.assertEqual(shipped["status"], "shipped")
         self.assertTrue(shipped["shipped_at"])
@@ -263,24 +263,24 @@ class TestLedgerAndLifecycle(Base):
         self.assertTrue(ledger.has(j["dedupe_key"]))
         self.assertFalse(ledger.has("nobody|nothing"))
 
-        second = batch.build_batch(self.jobs, self.ctx)
+        second = batch.build_batch(self.jobs, self.ctx, replace=True)
         self.assertEqual(second["batch_id"], first["batch_id"] + "-2")
         self.assertFalse({j["dedupe_key"] for j in second["jobs"]} & {j["dedupe_key"] for j in first["jobs"]})
         self.assertEqual((second["count"], second["totals"]["already_shipped"]), (20, 20))
         self.assertCaps(second)
         batch.ship_batch(second["batch_id"], self.ctx)
 
-        third = batch.build_batch(self.jobs, self.ctx)
+        third = batch.build_batch(self.jobs, self.ctx, replace=True)
         self.assertEqual(third["batch_id"], first["batch_id"] + "-3")
         self.assertEqual((third["count"], third["complete"]), (6, False))
-        self.assertEqual(third["shortfall_reason"], "6 of 20: only 6 qualified openings available (40 more already shipped in earlier batches)")
+        self.assertEqual(third["shortfall_reason"], "Only 6 openings are ready to send; a full batch is 20. 40 others were already sent in earlier batches.")
         seen = {j["dedupe_key"] for b in (first, second) for j in b["jobs"]}
         self.assertFalse({j["dedupe_key"] for j in third["jobs"]} & seen)
         self.assertEqual(len(batch.Ledger(self.tmp / schema.LEDGER_FILE).openings), 40)
 
     def test_draft_is_replaced_and_shipped_is_immutable(self):
-        first = batch.build_batch(self.jobs[:30], self.ctx)
-        again = batch.build_batch(self.jobs, self.ctx)
+        first = batch.build_batch(self.jobs[:30], self.ctx, replace=True)
+        again = batch.build_batch(self.jobs, self.ctx, replace=True)
         self.assertEqual(again["batch_id"], first["batch_id"])
         self.assertEqual(len(batch.list_batches(self.ctx)), 1)
         self.assertEqual(batch.load_batch(first["batch_id"], self.ctx)["totals"]["qualified"], 46)
@@ -288,10 +288,10 @@ class TestLedgerAndLifecycle(Base):
         shipped = batch.ship_batch(again["batch_id"], self.ctx)
         on_disk = (self.tmp / schema.BATCH_DIR / f"{again['batch_id']}.json").read_text(encoding="utf-8")
         with self.assertRaises(batch.BatchShipped):
-            batch.build_batch(self.jobs, self.ctx, batch_id=again["batch_id"])
-        nxt = batch.build_batch(self.jobs, self.ctx)
+            batch.build_batch(self.jobs, self.ctx, batch_id=again["batch_id"], replace=True)
+        nxt = batch.build_batch(self.jobs, self.ctx, replace=True)
         self.assertEqual(nxt["batch_id"], again["batch_id"] + "-2")
-        self.assertEqual(batch.build_batch(self.jobs, self.ctx)["batch_id"], again["batch_id"] + "-2", "the -2 draft is replaced, not followed by -3")
+        self.assertEqual(batch.build_batch(self.jobs, self.ctx, replace=True)["batch_id"], again["batch_id"] + "-2", "the -2 draft is replaced, not followed by -3")
         self.assertEqual((self.tmp / schema.BATCH_DIR / f"{again['batch_id']}.json").read_text(encoding="utf-8"), on_disk)
         self.assertEqual(batch.load_batch(again["batch_id"], self.ctx), shipped)
         listed = batch.list_batches(self.ctx)
@@ -301,7 +301,7 @@ class TestLedgerAndLifecycle(Base):
         self.assertEqual(listed[0]["count"], 20)
 
     def test_shipping_twice_is_a_no_op(self):
-        b = batch.build_batch(self.jobs, self.ctx)
+        b = batch.build_batch(self.jobs, self.ctx, replace=True)
         one = batch.ship_batch(b["batch_id"], self.ctx)
         ledger_text = (self.tmp / schema.LEDGER_FILE).read_text(encoding="utf-8")
         batch_text = (self.tmp / schema.BATCH_DIR / f"{b['batch_id']}.json").read_text(encoding="utf-8")
@@ -312,11 +312,11 @@ class TestLedgerAndLifecycle(Base):
         self.assertEqual((self.tmp / schema.BATCH_DIR / f"{b['batch_id']}.json").read_text(encoding="utf-8"), batch_text)
 
     def test_incomplete_batch_needs_explicit_permission(self):
-        b = batch.build_batch(self.jobs[:5], self.ctx)
+        b = batch.build_batch(self.jobs[:5], self.ctx, replace=True)
         self.assertFalse(b["complete"])
         with self.assertRaises(batch.BatchIncomplete) as cm:
             batch.ship_batch(b["batch_id"], self.ctx)
-        self.assertIn("5 of 20", str(cm.exception))
+        self.assertIn("Only 5 openings are ready to send", str(cm.exception))
         self.assertEqual(batch.load_batch(b["batch_id"], self.ctx)["status"], "draft")
         self.assertEqual(batch.Ledger(self.tmp / schema.LEDGER_FILE).openings, {})
         shipped = batch.ship_batch(b["batch_id"], self.ctx, allow_incomplete=True)
@@ -324,13 +324,13 @@ class TestLedgerAndLifecycle(Base):
         self.assertEqual(len(batch.Ledger(self.tmp / schema.LEDGER_FILE).openings), 5)
 
     def test_empty_batch_cannot_be_shipped(self):
-        b = batch.build_batch([], self.ctx)
+        b = batch.build_batch([], self.ctx, replace=True)
         with self.assertRaises(batch.BatchIncomplete):
             batch.ship_batch(b["batch_id"], self.ctx, allow_incomplete=True)
 
     def test_stale_draft_cannot_ship_openings_that_already_shipped(self):
-        stale = batch.build_batch(self.jobs, self.ctx, batch_id="BATCH-old-draft")
-        fresh = batch.build_batch(self.jobs, self.ctx)
+        stale = batch.build_batch(self.jobs, self.ctx, batch_id="BATCH-old-draft", replace=True)
+        fresh = batch.build_batch(self.jobs, self.ctx, replace=True)
         batch.ship_batch(fresh["batch_id"], self.ctx)
         with self.assertRaises(batch.BatchConflict):
             batch.ship_batch(stale["batch_id"], self.ctx)
@@ -347,7 +347,7 @@ class TestLedgerAndLifecycle(Base):
                 with self.assertRaises(ValueError):
                     batch.ship_batch(bid, self.ctx)
                 with self.assertRaises(batch.InvalidBatchId):
-                    batch.build_batch(self.jobs, self.ctx, batch_id=bid) if bid is not None else batch.valid_id(bid)
+                    batch.build_batch(self.jobs, self.ctx, batch_id=bid, replace=True) if bid is not None else batch.valid_id(bid)
         self.assertFalse((self.tmp / schema.BATCH_DIR).exists(), "nothing may be written for a bad id")
         with self.assertRaises(batch.BatchNotFound):
             batch.load_batch("BATCH-2026-01-01", self.ctx)
@@ -355,7 +355,7 @@ class TestLedgerAndLifecycle(Base):
 
     def test_ledger_fails_loudly(self):
         path = self.tmp / schema.LEDGER_FILE
-        b = batch.build_batch(self.jobs, self.ctx)
+        b = batch.build_batch(self.jobs, self.ctx, replace=True)
         path.unlink()
         self.assertEqual(batch.Ledger(path).openings, {}, "no shipped batch yet: a missing ledger is simply empty")
         batch.ship_batch(b["batch_id"], self.ctx)
@@ -367,13 +367,13 @@ class TestLedgerAndLifecycle(Base):
             batch.Ledger(path)
         self.assertIn("missing", str(cm.exception))
         with self.assertRaises(batch.LedgerError):
-            batch.build_batch(self.jobs, self.ctx)
+            batch.build_batch(self.jobs, self.ctx, replace=True)
         for junk in ("{not json", "[]", '{"openings": []}', '{"jobs": {}}', ""):
             path.write_text(junk, encoding="utf-8")
             with self.subTest(junk=junk), self.assertRaises(batch.LedgerError):
                 batch.Ledger(path)
         with self.assertRaises(batch.LedgerError):
-            batch.build_batch(self.jobs, self.ctx)
+            batch.build_batch(self.jobs, self.ctx, replace=True)
         self.assertEqual(batch.rebuild_ledger(self.ctx), 20)
         self.assertEqual(json.loads(path.read_text(encoding="utf-8")), json.loads(saved))
 
@@ -468,7 +468,7 @@ class TestLinks(Base):
                 self.assertTrue(got[p]["detail"])
         self.assertIn("no longer accepting applications", got["/closed"]["detail"])
         self.assertIn("no answer within", got["/slow"]["detail"])
-        self.assertTrue(got["/forbidden"]["detail"].startswith("Could not verify"))
+        self.assertTrue(got["/forbidden"]["detail"].startswith("Could not check the link"))
         self.assertEqual(len(self.sleeps), len(paths) - 1, "a pause between every two requests")
         self.assertTrue(all(s >= 0.5 for s in self.sleeps), "never more than 2 requests a second")
         self.assertTrue(all("Mozilla/5.0" in ua for _, ua in Stub.hits))
@@ -490,7 +490,7 @@ class TestLinks(Base):
     def test_offline_runs_never_touch_the_network(self):
         jobs = [self.job(i, "/gone") for i in range(3)]
         self.assertEqual(batch.check_links(jobs, self.ctx), {})
-        b = batch.build_batch(jobs, self.ctx, check=True)
+        b = batch.build_batch(jobs, self.ctx, check=True, replace=True)
         self.assertEqual(Stub.hits, [])
         self.assertEqual(b["count"], 3)
         self.assertEqual((b["link_check"]["requested"], b["link_check"]["ran"]), (True, False))
@@ -501,7 +501,7 @@ class TestLinks(Base):
         jobs = copy.deepcopy([j for j in self.jobs if j["verdict"] == "qualified"])
         for j in jobs:
             j["url"] = f"{self.base}/ok?{j['id']}"
-        plain = batch.build_batch(jobs, self.ctx)
+        plain = batch.build_batch(jobs, self.ctx, replace=True)
         picked = [j["id"] for j in plain["jobs"]]
         dead_id, walled_id = picked[0], picked[1]
         by_id = {j["id"]: j for j in jobs}
@@ -509,7 +509,7 @@ class TestLinks(Base):
         by_id[walled_id]["url"] = self.base + "/forbidden"
         by_id[plain["reserve"][0]]["url"] = self.base + "/closed"         # the first stand-in is dead too
 
-        b = batch.build_batch(jobs, self.live, check=True)
+        b = batch.build_batch(jobs, self.live, check=True, replace=True)
         ids = [j["id"] for j in b["jobs"]]
         self.assertEqual((b["count"], b["complete"]), (20, True))
         self.assertCaps(b)
@@ -535,9 +535,9 @@ class TestLinks(Base):
 
     def test_dead_links_without_a_reserve_leave_an_honest_shortfall(self):
         jobs = [self.job(i, "/gone" if i < 2 else f"/ok?{i}", board=["naukri", "linkedin", "wellfound", "cutshort"][i % 4]) for i in range(6)]
-        b = batch.build_batch(jobs, self.live, check=True)
+        b = batch.build_batch(jobs, self.live, check=True, replace=True)
         self.assertEqual((b["count"], b["complete"]), (4, False))
-        self.assertEqual(b["shortfall_reason"], "4 of 20: only 4 qualified openings available (2 jobs dropped because the link is dead)")
+        self.assertEqual(b["shortfall_reason"], "Only 4 openings are ready to send; a full batch is 20. 2 were left out because the link no longer opens.")
         self.assertIn("dropped naukri:t0", " ".join(self.logs))
 
 
@@ -545,7 +545,10 @@ class TestLinks(Base):
 class TestExport(Base):
     def setUp(self):
         super().setUp()
-        self.batch = batch.build_batch(self.jobs, self.ctx)
+        # export ages are counted on the export day (review R3 B1/X3): pin "today" to the fixtures' day
+        from unittest import mock
+        p = mock.patch.object(export.schema, "today_ist", lambda: self.today); p.start(); self.addCleanup(p.stop)
+        self.batch = batch.build_batch(self.jobs, self.ctx, replace=True)
 
     def col(self, rows, name):
         return [r[COLUMNS.index(name)] for r in rows[1:]]
@@ -658,7 +661,8 @@ class TestExport(Base):
         nasty = export.to_tsv([self.nasty()], RULES).split("\n")
         self.assertEqual((len(nasty), nasty[1].count("\t")), (3, 13))
         cells = dict(zip(COLUMNS, nasty[1].split("\t")))
-        self.assertEqual(cells["Role title"], "'+Growth Manager (Remote), \"Lead\"")
+        # a cell with a double quote is wrapped in quotes with the quotes doubled, so a Sheets / Excel paste reads it as one cell (review R3 X2)
+        self.assertEqual(cells["Role title"], "\"'+Growth Manager (Remote), \"\"Lead\"\"\"")
         self.assertEqual(cells["Notes"], "'-2+3; line one line two; @SUM(A1)")
 
     def test_xlsx(self):
@@ -732,13 +736,13 @@ class TestCli(Base):
 
         r = self.run_cli("ship", bid)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("is shipped", r.stdout)
+        self.assertIn("is marked as sent", r.stdout)
         self.assertEqual(len(schema.read_json(self.tmp / schema.LEDGER_FILE)["openings"]), 20)
 
         r = self.run_cli("build")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn(f"{bid}-2  draft  5 of 20  INCOMPLETE", r.stdout)
-        self.assertIn("Shortfall: 5 of 20: only 5 qualified openings available (20 more already shipped in earlier batches)", r.stdout)
+        self.assertIn("Shortfall: Only 5 openings are ready to send; a full batch is 20. 20 others were already sent", r.stdout)
 
         r = self.run_cli("ship", bid + "-2")
         self.assertEqual(r.returncode, 1)
@@ -751,7 +755,7 @@ class TestCli(Base):
         self.assertEqual(len(r.stdout.strip().splitlines()), 2)
         r = self.run_cli("show", "../ledger")
         self.assertEqual(r.returncode, 1)
-        self.assertIn("Not a valid batch id", r.stderr)
+        self.assertIn("That batch name is not valid", r.stderr)
 
 
 if __name__ == "__main__":

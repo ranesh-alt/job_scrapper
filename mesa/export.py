@@ -5,7 +5,8 @@ Every function takes a list of job dicts or a whole batch dict (then batch["jobs
 
 Only qualified jobs are exported.  "Age on sourcing day" is counted on the day of the export (`today`, India time by default);
 for a batch that was already sent it is counted on the day it was sent, because that file is the record of what went out.
-The CSV says which day in its first line and the XLSX in its "About" sheet; the TSV is the 14 columns only.
+The XLSX says which batch and which day in its "About" sheet and its file properties.  The CSV and the TSV are the 14 columns
+only (header + rows), so nothing shifts when they are opened or pasted; info_line() gives the same sentence for callers that want it.
 """
 import csv, io, re
 from datetime import date
@@ -174,9 +175,10 @@ def info_line(jobs, rules=None, today=None):
     return _info_line(_build(jobs, rules, True, today, False)[1])
 
 
-def to_csv(jobs, rules=None, today=None, info=True, include_unqualified=False):
+def to_csv(jobs, rules=None, today=None, info=False, include_unqualified=False):
     """CSV text with a UTF-8 byte-order mark and CRLF line ends (opens cleanly in Excel). Encode with 'utf-8', not 'utf-8-sig'.
-    Line 1 names the batch and the day ages were counted on (one cell); line 2 is the 14-column header. info=False drops line 1."""
+    Line 1 is the 14-column header, so the file opens as a plain table; the batch is named by the file name (the caller's job).
+    info=True puts one extra line above the header that names the batch and the day ages were counted on."""
     rows, meta = _build(jobs, rules, True, today, include_unqualified)
     out = io.StringIO(newline="")
     w = csv.writer(out, lineterminator="\r\n", quoting=csv.QUOTE_MINIMAL)
