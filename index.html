@@ -330,7 +330,7 @@ function confirmBox({title,body,ok,danger}){
 /* ================= state ================= */
 const TABS=[["batch","Today's batch"],["qualified","All qualified jobs"],["review","Review queue"],["rejected","Rejected"],["health","Run health"]];
 const MODES=["Remote","Hybrid","On-site","Not stated"],LEVELS=["Junior","Mid","Senior"];
-const WITHIN=[["all","Any time"],["1","24h"],["3","3 days"],["7","7 days"]];
+const WITHIN=[["all","Any time"],["1","Today or yesterday"],["3","3 days"],["7","7 days"]];
 const STATUS_WORD={pass:"Passed",fail:"Failed",unknown:"Could not check",review:"Needs a look",none:"Not run"};
 const STATUS_ICON={pass:"✓",fail:"✕",unknown:"?",review:"!",none:"–"};
 const BOARD_WORD={ok:"OK",partial:"Partly read",blocked:"Blocked",needs_login:"Needs sign-in",error:"Error",notrun:"Not read yet"};
@@ -344,6 +344,16 @@ const D={loaded:false,loadErr:"",jobs:[],today:null,generated_at:null,fixture:fa
 document.documentElement.dataset.theme=S.theme;
 
 const byVerdict=v=>D.jobs.filter(j=>j.verdict===v);
+const isSent=b=>/^ship/.test((b&&b.status)||"");
+const usableQ=()=>byVerdict("qualified").filter(j=>!j.over_age);
+function staleNote(){const H=D.health;
+  if(H.unfinished||H.not_published)return h("div",{class:"note fail",role:"alert"},h("span",{class:"ico","aria-hidden":"true"},"✕"),h("span",null,h("b",null,"The last refresh did not finish. "),"The jobs below are from the refresh before it. If this keeps happening, tell the administrator."));
+  if(H.stale)return h("div",{class:"note review",role:"status"},h("span",{class:"ico","aria-hidden":"true"},"!"),h("span",null,h("b",null,"These results are old. "),`The last refresh finished ${ago(H.finished_at)}. Refresh before building or sending a batch, so no posting is past its ${(D.rules.post_age||{}).max_days||7}-day limit.`));
+  return null}
+async function decide(j,decision){
+  try{await post("/api/decision",{job_id:j.id,decision});
+    toast(decision==="keep"?"Kept. It now counts as a qualified job and can go into a batch.":decision==="drop"?"Dropped. It will not be offered again.":"Your decision was undone.");
+    await loadAll()}catch(e){toast(e.message)}}
 const prof=j=>j.company_profile||{};
 const boardLabel=k=>(D.rules.boards[k]||{}).label||k;
 const boardKeys=()=>Object.keys(D.rules.boards).sort((a,b)=>(D.rules.boards[a].priority??99)-(D.rules.boards[b].priority??99));
@@ -379,7 +389,7 @@ for(const f of FACETS)PRED[f.k]=j=>!S.f[f.k].size||f.of(j).some(v=>S.f[f.k].has(
 const passes=(j,skip)=>Object.keys(PRED).every(k=>k===skip||PRED[k](j));
 const cmpNew=(a,b)=>(b.posted_at||"").localeCompare(a.posted_at||"")||(a.company||"").localeCompare(b.company||"");
 const SORTS={new:cmpNew,ctc:(a,b)=>(((b.ctc||{}).max_lpa??(b.ctc||{}).min_lpa)??-1)-(((a.ctc||{}).max_lpa??(a.ctc||{}).min_lpa)??-1)||cmpNew(a,b),raised:(a,b)=>(prof(b).raised_usd||0)-(prof(a).raised_usd||0)||cmpNew(a,b)};
-const qualifiedView=()=>byVerdict("qualified").filter(j=>passes(j)).sort(SORTS[S.sort]);
+const qualifiedView=()=>usableQ().filter(j=>passes(j)).sort(SORTS[S.sort]);
 const filtersOn=()=>FKEYS.some(k=>S.f[k].size)||S.within!=="all"||S.ctc!=="all"||S.mesa||S.short||!!S.q.trim();
 function clearFilters(){FKEYS.forEach(k=>S.f[k].clear());S.within="all";S.ctc="all";S.mesa=S.short=false;S.q="";$("#q").value="";S.limit=150;render()}
 
@@ -436,8 +446,14 @@ function jobRow(j,kind){
     h("h3",{class:"title"},ext(j.url,j.title||"(no title)")),
     h("div",{class:"co"},logo(j),h("span",{class:"name"},j.company||"Company not named"),p.about?h("span",{class:"about",title:p.about},p.about):h("span",{class:"about muted"},"No company description found")),
     h("div",{class:"tags"},h("span",{class:"tag role"},j.role||"Role not set"),j.level?h("span",{class:"tag"},j.level):null,h("span",{class:"tag src"},"Source: "+boardLabel(j.source)),p.on_mesa_list?h("span",{class:"tag mesa"},"On Mesa list"):null,
-      j.is_repost?h("span",{class:"tag"},"Repost"):null,kind==="review"?null:checkSummary(j)),
-    kind==="review"?h("div",{class:"why"},reviews.length?reviews.map(c=>h("div",null,h("b",null,"Why a person needs to look: "),c.detail||"The rules call this one borderline.",h("span",{class:"whychk"},` (check: ${SHORT_CHECK[c.id]||c.id})`))):h("div",null,"Marked for review; no reason was recorded.")):null,
+      j.is_repost?h("span",{class:"tag"},"Repost"):null,j.sent?h("span",{class:"tag sent",title:"Already in a batch that was sent"},"Already sent"):null,
+      j.decision&&j.decision.decision==="keep"?h("span",{class:"tag"},"Kept by a person ",h("button",{type:"button",class:"linkbtn","data-fk":"undo:"+j.id,onclick:()=>decide(j,"clear")},"undo")):null,
+      kind==="review"?null:checkSummary(j)),
+    kind==="review"?h("div",{class:"decide",role:"group","aria-label":"Decide on this job",style:"display:flex;gap:8px;align-items:center;margin:6px 0"},
+      h("button",{type:"button",class:"btn primary","data-fk":"keep:"+j.id,onclick:()=>decide(j,"keep")},"Keep"),
+      h("button",{type:"button",class:"btn","data-fk":"drop:"+j.id,onclick:()=>decide(j,"drop")},"Drop"),
+      h("span",{class:"hintline"},"Keep lets it into batches; Drop removes it for good.")):null,
+    kind==="review"?h("div",{class:"why"},reviews.length?reviews.map(c=>h("div",null,h("b",null,"Why a person needs to look: "),c.detail||"The rules call this one borderline.",h("span",{class:"whychk"},` (${SHORT_CHECK[c.id]||c.id})`))):h("div",null,"Marked for review; no reason was recorded.")):null,
     (j.notes||[]).length?h("div",{class:"notes"},h("b",null,"Notes: "),j.notes.join("; ")):null);
   const row=h("article",{class:"row"+(open?" open":""),"data-id":j.id,onclick:e=>{if(e.target.closest("a,button,input,.detail"))return;if(String(getSelection()))return;toggleRow(j.id)}},
     main,
@@ -489,7 +505,7 @@ function pills(){
   return out.length?h("div",{class:"pills","aria-label":"Filters in use"},out):null;
 }
 function viewQualified(){
-  const Q=byVerdict("qualified");
+  const Q=usableQ(),old=byVerdict("qualified").length-Q.length;
   if(!D.jobs.length)return[head("All qualified jobs"),problemNote(),emptyFirstRun()];
   const js=qualifiedView(),roleOnly=r=>S.f.role.size===1&&S.f.role.has(r);
   const quickCount=r=>Q.filter(j=>passes(j,"role")&&(r==null||j.role===r)).length;
@@ -505,8 +521,9 @@ function viewQualified(){
     :h("div",{class:"panel empty"},h("h3",null,"No jobs match these filters"),h("p",null,"Try removing a filter or clearing the search box."),h("button",{type:"button",class:"btn",onclick:clearFilters},"Clear all filters"));
   return[
     head("All qualified jobs",h("span",{class:"muted num",id:"showing","aria-live":"polite"},js.length===Q.length?plural(Q.length,"job"):`Showing ${js.length} of ${Q.length}`)),
-    h("p",{class:"sub"},"Every job here passed the checks. A job can qualify with a check that could not be done (for example, the full description was not readable); that is always shown, never counted as a pass. CTC is shown only as the employer listed it."),
-    problemNote(),
+    h("p",{class:"sub"},"Every job here passed the checks. A job can qualify with a check that could not be done (for example, the full job description was not readable); that is always shown, never counted as a pass. CTC is shown only as the employer listed it. Jobs already sent in a batch are marked and left out of downloads."),
+    staleNote(),problemNote(),
+    old?h("p",{class:"hintline"},`${plural(old,"job")} hidden because ${old===1?"it is":"they are"} now older than ${(D.rules.post_age||{}).max_days||7} days.`):null,
     h("div",{class:"wrap"},rail(),h("div",null,
       h("div",{class:"toolbar"},quick,h("span",{class:"grow"}),
         h("button",{type:"button",class:"btn filtertoggle","aria-expanded":String(S.railOpen),"aria-controls":"rail","data-fk":"ft",onclick:()=>{S.railOpen=!S.railOpen;render()}},S.railOpen?"Hide filters":"Filters"),
@@ -518,7 +535,7 @@ function viewQualified(){
 async function exportView(kind){
   const ids=qualifiedView().map(j=>j.id);
   try{
-    if(kind==="csv"){const r=await post("/api/export",{ids,format:"csv"});download(await r.blob(),`mesa_jobs_${D.today||todayIST()}.csv`);toast(`Downloaded ${plural(ids.length,"job")} as a CSV file, in the sheet's 14 columns.`);return}
+    if(kind==="csv"){const r=await post("/api/export",{ids,format:"csv"});download(await r.blob(),`mesa_jobs_${D.today||todayIST()}.csv`);const sk=+(r.headers.get("X-Mesa-Skipped-Sent")||0);toast(`Downloaded ${plural(ids.length-sk,"job")} as a CSV file, in the sheet's 14 columns.`+(sk?` ${sk} already sent ${sk===1?"was":"were"} left out.`:""));return}
     const tsv=await(await post("/api/export",{ids,format:"tsv"})).text();
     await toSheets(tsv,ids.length);
   }catch(e){toast(e.status===503?"The export is not available yet on this computer. "+e.message:e.message)}
@@ -535,7 +552,7 @@ function viewReview(){
   const all=byVerdict("review"),js=all.filter(matchesQ).sort(cmpNew);
   if(!D.jobs.length)return[head("Review queue"),problemNote(),emptyFirstRun()];
   return[head("Review queue",h("span",{class:"muted num"},js.length===all.length?plural(all.length,"job"):`Showing ${js.length} of ${all.length}`)),
-    h("p",{class:"sub"},"These jobs are borderline by the rules' own wording, so a person has to decide. They are never put into a batch automatically. Each one says what to look at."),
+    h("p",{class:"sub"},"These jobs are borderline, so a person has to decide. Each one says what to look at. Press Keep to let it into batches, or Drop to remove it. Nothing here goes into a batch until someone keeps it."),
     problemNote(),
     !all.length?h("div",{class:"panel empty"},h("h3",null,"Nothing needs a look"),h("p",null,"No job from the last run was borderline."))
     :!js.length?h("div",{class:"panel empty"},h("h3",null,"No job in the review queue matches the search"),h("button",{type:"button",class:"btn",onclick:clearFilters},"Clear the search"))
@@ -550,7 +567,7 @@ function viewRejected(){
   const groups=[...D.rules.checks.map(c=>[c.id,c.label]),["other","Rejected, but no failed check was recorded"]].map(([id,label])=>({id,label,jobs:all.filter(j=>failedCheck(j)===id)})).filter(g=>g.id!=="other"||g.jobs.length);
   const max=Math.max(1,...groups.map(g=>g.jobs.length)),searching=!!S.q.trim();
   return[head("Rejected",h("span",{class:"muted num"},plural(all.length,"job")+" in total")),
-    h("p",{class:"sub"},"Each job is counted once, under the first check it failed. The checks run in this order, cheapest first, and stop at the first failure. Open a line to see the jobs and the exact reason."),
+    h("p",{class:"sub"},"Each job is counted once, under the first check it failed. The checks run in this order and stop at the first one a job fails. Open a line to see the jobs and the exact reason."),
     problemNote(),
     !all.length?h("div",{class:"panel empty"},h("h3",null,"Nothing was rejected"),h("p",null,"No job from the last run failed a check.")):
     h("div",{class:"panel"+(S.dens==="compact"?" compact":"")},groups.map((g,i)=>{
@@ -590,7 +607,7 @@ function viewHealth(){
   const max=Math.max(F.scraped||0,F.evaluated||0,1),rb=F.rejected_by_check||{};
   const funnel=ran||F.evaluated!=null?h("div",{class:"funnel"},
       funnelRow("Posts found on the boards",F.scraped,max),
-      F.carried_over?funnelRow("Kept from the run before (board not read this time)",F.carried_over,max):null,
+      F.carried_over?funnelRow("Kept from the run before (the board was not read this time)",F.carried_over,max):null,
       funnelRow("Checked against the rules",F.evaluated,max),
       h("p",{class:"hintline",style:"margin:6px 0 0"},`Of the ${F.evaluated??0} checked (bars below are out of ${F.evaluated??0}):`),
       funnelRow("Qualified",F.qualified,F.evaluated,"pass child"),funnelRow("Needs a person to look",F.review,F.evaluated,"review child"),funnelRow("Rejected",F.rejected,F.evaluated,"fail child"),
@@ -600,12 +617,10 @@ function viewHealth(){
     h("caption",{class:"sr"},"Job boards in the last run"),
     h("thead",null,h("tr",null,h("th",{scope:"col"},"Board"),h("th",{scope:"col"},"Status"),h("th",{scope:"col"},"What happened"),h("th",{scope:"col",class:"r"},"Searches"),h("th",{scope:"col",class:"r"},"Pages"),h("th",{scope:"col",class:"r"},"Jobs found"),h("th",{scope:"col"},"Signed in"))),
     h("tbody",null,keys.map(k=>{
-      const b=(H.boards||{})[k],s=b?(BOARD_WORD[b.status]?b.status:"error"):"notrun",stats=(b||{}).stats||{},needs=s==="needs_login",cmd=`python -m mesa.login ${k}`;
+      const b=(H.boards||{})[k],s=b?(BOARD_WORD[b.status]?b.status:"error"):"notrun",stats=(b||{}).stats||{},needs=s==="needs_login";
       const what=[];
       if(!b)what.push(h("span",{class:"muted"},"This board was not part of the last run."));
-      else if(needs)what.push(b.reason?h("div",{class:"muted",style:"margin-bottom:4px"},b.reason):null,h("div",null,"This board only shows jobs to signed-in users. Sign in once on this computer: open a Command Prompt in the job-scraper folder and run:"),
-        h("div",{class:"cmd"},h("code",null,cmd),h("button",{type:"button",class:"btn","data-fk":"copy:"+k,"aria-label":"Copy the sign-in command for "+boardLabel(k),onclick:async()=>toast(await copyText(cmd)?"Command copied. Paste it into a Command Prompt opened in the job-scraper folder.":"Could not copy. Select the command and press Ctrl+C.")},"Copy")),
-        h("div",{class:"hintline"},"A browser window opens. Sign in there yourself, then close it. Your password is never seen or stored by this tool."));
+      else if(needs)what.push(h("div",null,"This board only shows jobs to signed-in users. Ask the administrator to sign this board in on this computer."));
       else what.push(b.reason||(s==="ok"?h("span",{class:"muted"},"Read without problems."):h("span",{class:"muted"},"No reason was recorded.")));
       return h("tr",null,h("th",{scope:"row",class:"rowh"},boardLabel(k)),
         h("td",null,h("span",{class:"st "+s},BOARD_WORD[s])),h("td",{style:"min-width:260px"},what),
@@ -613,7 +628,7 @@ function viewHealth(){
         h("td",null,!b?"–":stats.logged_in?"Yes":"No"));
     })))));
   return[head("Run health"),
-    h("p",{class:"sub"},"What each job board gave us in the last run, and how the posts narrowed down to qualified jobs. A board that is blocked or needs sign-in says so here; it never quietly returns less."),
+    h("p",{class:"sub"},"What each job board gave us in the last run, and how the posts narrowed down to qualified jobs. A board that is blocked or needs sign-in says so here; it never quietly returns less."),staleNote(),
     h("div",{class:"cols"},refreshCard(),h("section",{class:"panel card","aria-label":"From posts found to qualified jobs"},h("h2",null,"From posts found to qualified jobs"),funnel)),
     (H.errors||[]).length?h("div",{class:"note fail"},h("span",{class:"ico","aria-hidden":"true"},"✕"),h("div",null,h("b",null,"Problems reported by the last run"),h("ul",{style:"margin:4px 0 0;padding-left:18px"},H.errors.slice(0,20).map(e=>h("li",null,typeof e==="string"?e:JSON.stringify(e)))))):null,
     table];
@@ -621,19 +636,20 @@ function viewHealth(){
 
 /* ================= view: today's batch ================= */
 const batchDay=b=>b.sourcing_day||String(b.batch_id||"").slice(6,16);
-const batchName=b=>{const day=batchDay(b),n=String(b.batch_id||"").slice(17);return `${fmtDay(day)||b.batch_id}${n?" (batch "+n+")":""} · ${b.status==="shipped"?"shipped":"draft"} · ${plural(b.count??(b.jobs||[]).length,"opening")}`};
+const batchName=b=>{const day=batchDay(b),n=String(b.batch_id||"").slice(17);return `${fmtDay(day)||b.batch_id}${n?" (batch "+n+")":""} · ${isSent(b)?"sent":"draft"} · ${plural(b.count??(b.jobs||[]).length,"opening")}`};
 function fallbackRows(b){   /* only used if the server could not add "rows" (export module missing): same 14 columns, same order */
   return [...(b.jobs||[])].sort(cmpNew).map(j=>[j.company,j.title,j.role,j.level,(j.locations||[]).join(", "),j.posted_at,j.age_days,ctcOf(j),eduLabel(j),bandOf(j),stageOf(j),boardLabel(j.source),j.url,(j.notes||[]).join("; ")]);
 }
 const COLW={"Company":150,"Role title":220,"Role family":160,"Level":74,"Location":130,"Posted date":104,"Age on sourcing day":92,"CTC":130,"Education asked":170,"Headcount band":112,"Funding stage":112,"Source board":130,"Link":210,"Notes":280};
 function sheetTable(b){
-  const cols=b.columns||D.rules.output_columns,rows=b.rows||fallbackRows(b);
+  const cols=b.columns||D.rules.output_columns,rows=b.rows||fallbackRows(b),meta=b.row_meta||[],canRm=!!(b.can&&b.can.replace)&&!S.busy;
   return h("div",{class:"panel"},h("div",{class:"scroller",tabindex:"0",role:"region","aria-label":"Batch table, 14 columns. Scroll sideways to see all of them."},
     h("table",{class:"sheet"+(S.dens==="compact"?" compact":""),id:"sheet"},
-      h("colgroup",null,cols.map(c=>h("col",{style:`width:${COLW[c]||140}px`}))),
-      h("thead",null,h("tr",null,cols.map(c=>h("th",{scope:"col"},c)))),
-      h("tbody",null,rows.map(r=>h("tr",null,r.map((v,i)=>{
-        const c=cols[i],t=v==null?"":String(v);
+      h("colgroup",null,canRm?h("col",{style:"width:84px"}):null,cols.map(c=>h("col",{style:`width:${COLW[c]||140}px`}))),
+      h("thead",null,h("tr",null,canRm?h("th",{scope:"col"},h("span",{class:"sr"},"Take out")):null,cols.map(c=>h("th",{scope:"col"},c)))),
+      h("tbody",null,rows.map((r,ri)=>h("tr",null,canRm?h("td",null,meta[ri]?h("button",{type:"button",class:"linkbtn","data-fk":"rm:"+meta[ri].id,"aria-label":`Take out ${meta[ri].title} at ${meta[ri].company} and replace it`,onclick:()=>removeRow(meta[ri])},"Take out"):null):null,r.map((v,i)=>{
+        const c=cols[i],t=v==null?"":String(v),m=meta[ri];
+        if(c==="Role title"&&m&&(m.unknown||[]).length)return h("td",null,t," ",h("span",{class:"st unknown",title:"Could not confirm: "+(m.unknown_labels||[]).join(", ")},h("i",{"aria-hidden":"true"},"?"),"Could not confirm"));
         if(c==="Link")return h("td",null,ext(t,t.replace(/^https?:\/\/(www\.)?/,""),{title:t}));
         return h("td",{class:(c==="Posted date"||c==="Age on sourcing day"?"num ":"")+(t==="Not listed"||t==="Not found"?"nl":"")},t);
       })))))));
@@ -641,7 +657,7 @@ function sheetTable(b){
 function boardMix(b){
   const rep=b.board_report,keys=[...new Set([...boardKeys(),...Object.keys(b.boards||{})])];
   if(rep)return h("div",{class:"scroller"},h("table",{class:S.dens==="compact"?"compact":""},h("caption",{class:"sr"},"Board mix of this batch"),
-    h("thead",null,h("tr",null,h("th",{scope:"col"},"Board"),h("th",{scope:"col",class:"r"},"In this batch"),h("th",{scope:"col",class:"r"},"Could be used"),h("th",{scope:"col"},"Why"))),
+    h("thead",null,h("tr",null,h("th",{scope:"col"},"Board"),h("th",{scope:"col",class:"r"},"In this batch"),h("th",{scope:"col",class:"r"},"Ready to use"),h("th",{scope:"col"},"Why"))),
     h("tbody",null,keys.filter(k=>rep[k]).map(k=>h("tr",null,h("td",{style:"white-space:nowrap;font-weight:600"},rep[k].label||boardLabel(k)),h("td",{class:"r num"},rep[k].selected??0),h("td",{class:"r num"},rep[k].available??"–"),h("td",null,rep[k].why||""))))));
   const used=keys.filter(k=>(b.boards||{})[k]);
   return used.length?h("div",{class:"tags"},used.map(k=>h("span",{class:"tag"},`${boardLabel(k)}: ${b.boards[k]}`))):h("p",{class:"muted"},"No board contributed to this batch.");
@@ -652,13 +668,16 @@ function viewBatch(){
   const out=[];
   const selector=list.length&&!D.batchUnavailable?(()=>{const s=h("select",{class:"sel","aria-label":"Choose a batch","data-fk":"bsel",onchange:e=>pickBatch(e.target.value)},
       !S.batchId?h("option",{value:""},"Earlier batches…"):null,list.map(x=>h("option",{value:x.batch_id},batchName(x))));s.value=S.batchId||"";return s})():null;
-  out.push(head(b&&batchDay(b)!==today?"Earlier batch":"Today's batch",b?h("span",{class:"st "+(b.status==="shipped"?"pass":"notrun"),style:"padding-left:9px"},b.status==="shipped"?"Shipped":"Draft, not shipped yet"):null,h("span",{style:"flex:1"}),selector));
+  out.push(head(b&&batchDay(b)!==today?"Earlier batch":"Today's batch",b?h("span",{class:"st "+(isSent(b)?"pass":"notrun"),style:"padding-left:9px"},isSent(b)?"Sent":"Draft, not sent yet"):null,h("span",{style:"flex:1"}),selector));
   out.push(h("p",{class:"sub"},`One batch a day: ${D.rules.batch.size||20} qualified openings from at least ${D.rules.batch.min_boards||4} boards, in the sheet's ${D.rules.output_columns.length||14} columns, newest first. If fewer qualify, the batch says so; it is never padded.`));
   if(D.batchUnavailable){out.push(h("div",{class:"panel empty",id:"batch-unavailable"},h("h3",null,"Batches are not available yet"),h("p",null,"The part of the tool that builds batches is not installed on this computer yet. The other tabs work as usual."),h("p",{class:"muted",style:"font-size:12.5px"},D.batchErr)));return out}
+  out.push(staleNote());
+  {const bad=Object.entries(D.health.boards||{}).filter(([k,x])=>x&&(x.status==="blocked"||x.status==="needs_login"||x.status==="error"));
+   if(bad.length)out.push(h("p",{class:"hintline"},"Not read in the last refresh: ",bad.map(([k,x])=>`${boardLabel(k)} (${x.status==="needs_login"?"needs sign-in":x.status==="blocked"?"the site refused for now":"an error"})`).join(", "),". ",h("button",{type:"button",class:"linkbtn",onclick:()=>go("health")},"Details")))}
   if(D.batchErr)out.push(h("div",{class:"note fail",role:"alert"},h("span",{class:"ico","aria-hidden":"true"},"✕"),h("span",null,D.batchErr)));
   const nQ=byVerdict("qualified").length,building=S.busy==="build";
   const canCheck=!D.fixture,check=S.linkCheck??canCheck;
-  const draftToday=todays.find(x=>x.status!=="shipped");
+  const draftToday=todays.find(x=>!isSent(x));
   const buildLabel=building?(check?"Building and checking links…":"Building…"):draftToday?"Rebuild today's batch":todays.length?"Build another batch for today":"Build today's batch";
   const buildBtn=primary=>h("button",{type:"button",class:"btn"+(primary?" primary":""),"data-fk":"build",disabled:!!S.busy||!nQ,title:nQ?null:"There are no qualified jobs to build a batch from yet",onclick:buildBatch},buildLabel);
   const checkOpt=h("label",{class:"check-opt",title:canCheck?"Opens every link once to make sure the post is still up. Adds about a minute.":"Switched off for sample data: the sample links are not real posts."},
@@ -671,23 +690,25 @@ function viewBatch(){
       list.length?h("p",{class:"hintline"},"Earlier batches are in the list at the top right of this page."):null));
     return out;
   }
-  const n=b.count??(b.jobs||[]).length,size=b.size||D.rules.batch.size||20,nb=Object.keys(b.boards||{}).filter(k=>b.boards[k]).length,shipped=b.status==="shipped";
+  const n=b.count??(b.jobs||[]).length,size=b.size||D.rules.batch.size||20,nb=Object.keys(b.boards||{}).filter(k=>b.boards[k]).length,shipped=isSent(b),unc=b.unconfirmed||0;
+  const uncTxt=unc?` ${plural(unc,"row")} could not be fully confirmed (marked in the table).`:"";
   out.push(b.complete
-    ?h("div",{class:"note pass",id:"batch-banner"},h("span",{class:"ico","aria-hidden":"true"},"✓"),h("span",null,h("b",null,`Complete: ${n} of ${size} openings from ${plural(nb,"board")}.`),shipped?` Shipped ${fmtWhen(b.shipped_at)}.`:" Ready to send."))
-    :h("div",{class:"note review",id:"batch-banner"},h("span",{class:"ico","aria-hidden":"true"},"!"),h("span",null,h("b",null,`Not complete: ${n} of ${size} openings. `),b.shortfall_reason||"The batch builder gave no reason.",shipped?` Shipped as it is, ${fmtWhen(b.shipped_at)}.`:"")));
+    ?h("div",{class:"note pass",id:"batch-banner"},h("span",{class:"ico","aria-hidden":"true"},"✓"),h("span",null,h("b",null,`Complete: ${n} of ${size} openings from ${plural(nb,"board")}.`),shipped?` Sent ${fmtWhen(b.shipped_at)}.`:" Ready to send.",uncTxt))
+    :h("div",{class:"note review",id:"batch-banner"},h("span",{class:"ico","aria-hidden":"true"},"!"),h("span",null,h("b",null,`Not complete: ${n} of ${size} openings. `),b.shortfall_reason||"No reason was given.",shipped?` Sent as it is, ${fmtWhen(b.shipped_at)}.`:"",uncTxt)));
   const lc=b.link_check;
   out.push(h("div",{class:"kv"},h("span",null,"Built ",h("b",null,fmtWhen(b.created_at))),
     lc?h("span",null,lc.ran?["Links: ",h("b",null,`${lc.checked??0} opened and checked`),(lc.dead||[]).length?`, ${plural(lc.dead.length,"dead link")} removed and replaced`:"",(lc.unverified||[]).length?`, ${lc.unverified.length} could not be checked`:""]:["Links: ",h("b",null,"not checked"),lc.reason&&lc.requested?` (${lc.reason})`:""]):null,
-    b.totals?h("span",null,h("b",null,b.totals.available??"–")," qualified openings were available",b.totals.already_shipped?`, ${b.totals.already_shipped} left out because they were shipped before`:""):null));
+    b.totals?h("span",null,h("b",null,b.totals.available??"–")," qualified openings were available",b.totals.already_shipped?`, ${b.totals.already_shipped} left out because they were sent before`:""):null));
   if(lc&&(lc.dead||[]).length)out.push(h("div",{class:"note review"},h("span",{class:"ico","aria-hidden":"true"},"!"),h("span",null,h("b",null,"Left out because the link no longer opens: "),lc.dead.map(d=>`${d.title} at ${d.company}`).join("; "))));
   const idq=encodeURIComponent(b.batch_id);
   out.push(h("div",{class:"toolbar",role:"group","aria-label":"Batch actions"},
     h("button",{type:"button",class:"btn primary","data-fk":"b-gs",disabled:!n,title:"Copies the table and opens a blank Google Sheet to paste into",onclick:batchToSheets},"Open in Google Sheets"),
     n?h("a",{class:"btn",href:`/api/batch/${idq}/export.csv`,download:`mesa_${b.batch_id}.csv`,"data-fk":"b-csv"},"Download CSV"):h("button",{type:"button",class:"btn",disabled:true},"Download CSV"),
     n?h("a",{class:"btn",href:`/api/batch/${idq}/export.xlsx`,download:`mesa_${b.batch_id}.xlsx`,"data-fk":"b-xlsx"},"Download Excel"):h("button",{type:"button",class:"btn",disabled:true},"Download Excel"),
-    shipped?null:h("button",{type:"button",class:"btn","data-fk":"ship",disabled:!n||!!S.busy,onclick:shipBatch},S.busy==="ship"?"Marking…":"Mark as shipped"),
+    shipped?null:h("button",{type:"button",class:"btn","data-fk":"ship",disabled:!n||!!S.busy||!(b.can?b.can.ship:true),title:b.can&&!b.can.ship&&n?"Only today's batch can be marked as sent":null,onclick:shipBatch},S.busy==="ship"?"Marking…":"Mark as sent"),
+    shipped&&b.can&&b.can.unship?h("button",{type:"button",class:"btn","data-fk":"unship",disabled:!!S.busy,onclick:unshipBatch},"Undo sent"):null,
     h("span",{class:"grow"}),batchDay(b)===today||!todays.length?[checkOpt,buildBtn(false)]:null));
-  out.push(h("p",{class:"hintline",style:"margin:-4px 0 14px"},"Open in Google Sheets copies the table and opens a blank sheet: click cell A1 and press Ctrl+V.",shipped?"":" Mark as shipped once you have sent the batch on; shipped openings will not appear in future batches."));
+  out.push(h("p",{class:"hintline",style:"margin:-4px 0 14px"},"Open in Google Sheets copies the table and opens a blank sheet: click cell A1 and press Ctrl+V.",shipped?"":" Mark as sent once you have sent the batch on; those openings will not appear in future batches. Take out a row to replace it with the next best opening."));
   out.push(n?sheetTable(b):h("div",{class:"panel empty"},h("h3",null,"This batch has no openings"),h("p",null,b.shortfall_reason||"Nothing qualified.")));
   out.push(h("section",{class:"panel card",style:"margin-top:18px","aria-label":"Board mix"},h("h2",null,"Board mix"),boardMix(b)));
   return out;
@@ -715,20 +736,37 @@ async function pickBatch(id){if(!id)return;S.batchId=id;D.batchErr="";await load
 async function buildBatch(){
   const check=!D.fixture&&(S.linkCheck??true);
   S.busy="build";D.batchErr="";render();
-  try{const b=await(await post("/api/batch/build",check?{check:true}:{})).json();setBatch(b);
+  const body={replace:true};if(check)body.check=true;
+  try{const b=await(await post("/api/batch/build",body)).json();setBatch(b);
     toast(b.complete?`Batch built: ${b.count??b.jobs.length} of ${b.size||20} openings.`:`Batch built, but it is short: ${b.shortfall_reason||""}`);
     S.busy="";await loadBatches(true)}
   catch(e){S.busy="";D.batchErr=e.message;D.batchUnavailable=e.status===503;render()}
 }
 async function shipBatch(){
   const b=D.batch;if(!b)return;
-  const n=b.count??b.jobs.length,body=[`The ${plural(n,"opening")} in this batch will be recorded as sent. They will not appear in any future batch, and this batch can no longer be rebuilt.`];
-  if(!b.complete)body.push(`This batch is not complete (${n} of ${b.size||20}). ${b.shortfall_reason||""} Mark it as shipped anyway?`);
-  body.push("Do this only after you have sent the batch on. It cannot be undone from this page.");
-  if(!await confirmBox({title:"Mark this batch as shipped?",body,ok:b.complete?"Mark as shipped":"Ship the short batch"})){$('[data-fk="ship"]')?.focus();return}
+  const n=b.count??b.jobs.length,body=[`The ${plural(n,"opening")} on screen will be recorded as sent. They will not appear in any future batch.`];
+  if(!b.complete)body.push(`This batch is not complete (${n} of ${b.size||20}). ${b.shortfall_reason||""} Mark it as sent anyway?`);
+  body.push("Do this only after you have sent the batch on. You can undo it today if it was a mistake.");
+  if(!await confirmBox({title:"Mark this batch as sent?",body,ok:b.complete?"Mark as sent":"Mark the short batch as sent"})){$('[data-fk="ship"]')?.focus();return}
   S.busy="ship";render();
-  try{setBatch(await(await post(`/api/batch/${encodeURIComponent(b.batch_id)}/ship`,b.complete?{}:{allow_incomplete:true})).json());S.busy="";toast("Marked as shipped. These openings will not appear in future batches.");await loadBatches(true)}
+  const payload={expected_ids:(b.jobs||[]).map(j=>j.id)};if(!b.complete)payload.allow_incomplete=true;
+  try{setBatch(await(await post(`/api/batch/${encodeURIComponent(b.batch_id)}/ship`,payload)).json());S.busy="";toast("Marked as sent. These openings will not appear in future batches.");await loadBatches(true)}
+  catch(e){S.busy="";await batchConflict(e)}
+}
+async function batchConflict(e){D.batchErr=e.message;if(e.status===409&&D.batch){await loadBatch(D.batch.batch_id);D.batchErr=e.message}render()}
+async function unshipBatch(){
+  const b=D.batch;if(!b)return;
+  if(!await confirmBox({title:"Undo 'sent'?",body:["The openings in this batch will be treated as not sent, so they can appear in a batch again."],ok:"Undo sent"}))return;
+  S.busy="ship";render();
+  try{setBatch(await(await post(`/api/batch/${encodeURIComponent(b.batch_id)}/unship`,{})).json());S.busy="";toast("Undone. This batch is a draft again.");await loadBatches(true)}
   catch(e){S.busy="";D.batchErr=e.message;render()}
+}
+async function removeRow(m){
+  const b=D.batch;if(!b)return;
+  if(!await confirmBox({title:"Take this row out?",body:[`${m.title} at ${m.company} will be taken out of this batch and replaced by the next best opening, if there is one.`],ok:"Take out"}))return;
+  S.busy="replace";render();
+  try{setBatch(await(await post(`/api/batch/${encodeURIComponent(b.batch_id)}/replace`,{job_id:m.id,reason:"Taken out on the dashboard",expected_ids:(b.jobs||[]).map(j=>j.id)})).json());S.busy="";toast("Row taken out."+(D.batch&&D.batch.last_change&&D.batch.last_change.note?" "+D.batch.last_change.note:""));await loadBatches(true)}
+  catch(e){S.busy="";await batchConflict(e)}
 }
 async function batchToSheets(){
   const b=D.batch;if(!b)return;
@@ -738,7 +776,7 @@ async function batchToSheets(){
 
 /* ================= shell ================= */
 function head(title,...extra){return h("div",{class:"head"},h("h1",null,title),extra)}
-function tabCount(id){if(!D.loaded)return null;return id==="qualified"?byVerdict("qualified").length:id==="review"?byVerdict("review").length:id==="rejected"?byVerdict("rejected").length:id==="batch"&&D.batch?(D.batch.count??(D.batch.jobs||[]).length):null}
+function tabCount(id){if(!D.loaded)return null;return id==="qualified"?usableQ().length:id==="review"?byVerdict("review").length:id==="rejected"?byVerdict("rejected").length:id==="batch"&&D.batch?(D.batch.count??(D.batch.jobs||[]).length):null}
 function renderTabs(){
   $("#tabs").replaceChildren(...TABS.map(([id,label])=>{const n=tabCount(id);
     return h("button",{type:"button",class:"tab",role:"tab",id:"tab-"+id,"aria-selected":String(S.tab===id),"aria-controls":"view",tabindex:S.tab===id?"0":"-1",onclick:()=>go(id),
@@ -761,7 +799,7 @@ function render(){
   const s=D.status,H=D.health,goBtn=$("#go");
   $("#top").classList.toggle("run",!!s.running);goBtn.disabled=!!s.running;goBtn.textContent=s.running?"Refreshing…":"Refresh now";
   const every=(D.rules.schedule||{}).scrape_every_hours;
-  $("#meta").textContent=s.running?(s.step||"Reading the job boards…"):H.finished_at?`Last refresh finished ${fmtWhen(H.finished_at)}${every?` · refreshes by itself every ${every} hours`:""}`:D.loaded?"No refresh has run yet":"";
+  $("#meta").textContent=s.running?(s.step||"Reading the job boards…"):H.unfinished||H.not_published?"The last refresh did not finish":H.finished_at?`Last refresh finished ${fmtWhen(H.finished_at)}${every?` · refreshes by itself every ${every} hours`:""}`:D.loaded?"No refresh has run yet":"";
 }
 async function loadAll(){
   try{
@@ -782,6 +820,7 @@ async function poll(){
   pollTimer=setTimeout(poll,now?3000:30000);
 }
 async function startRefresh(){
+  if(!await confirmBox({title:"Read the job boards now?",body:["This reads every job board slowly, on purpose, and can take an hour or more. You can keep using the page meanwhile."],ok:"Start the refresh"}))return;
   try{await post("/api/refresh");wasRunning=true;toast("Refresh started. This takes a while; the page updates by itself when it finishes.")}
   catch(e){toast(e.status===409?e.message:e.status===503?"Refresh is not available on this computer yet. "+e.message:e.message)}
   poll();
