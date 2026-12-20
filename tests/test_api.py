@@ -277,8 +277,8 @@ class GetEndpoints(ApiCase):
             self.assertTrue(x["id"] and x["role"] and x["family"])
         names = [x["role"] for x in d["roles"]]
         self.assertIn("Founder's Office", names); self.assertIn("Chief of Staff", names)
-        self.assertEqual(d["cities"], ["Bengaluru", "Mumbai", "Delhi NCR", "Hyderabad", "Pune", "Remote"])
-        self.assertNotIn("Chennai", d["cities"])
+        self.assertEqual(d["cities"], ["Bengaluru", "Mumbai", "Delhi NCR", "Hyderabad", "Pune", "Chennai", "Remote"])
+        self.assertIn("Chennai", d["cities"]); self.assertNotIn("Kolkata", d["cities"])
         self.assertEqual(d["output_columns"], rules["output_columns"]); self.assertEqual(len(d["output_columns"]), 14)
         self.assertEqual(set(d["boards"]), set(rules["boards"]))
         self.assertEqual(d["boards"]["ycombinator"]["label"], "Y Combinator")

@@ -73,6 +73,15 @@
         "pune",
         "pimpri",
         "pimpri-chinchwad"
+      ],
+      "Chennai": [
+        "chennai",
+        "chennai metropolitan region",
+        "guindy",
+        "sholinganallur",
+        "perungudi",
+        "ambattur",
+        "tambaram"
       ]
     },
     "remote_india": {
@@ -88,13 +97,12 @@
       "_note": "Remote counts only when the role is open across India (location says India, or names no country). Remote roles limited to another country fail."
     },
     "excluded_by_mesa": [
-      "chennai",
       "kolkata",
       "calcutta",
       "ahmedabad",
       "gandhinagar"
     ],
-    "_note": "The spec lists Chennai, Kolkata and Ahmedabad as Tier 1; Mesa removed them (approved decision 1). A role listed in several cities passes if at least one is allowed, and only the allowed cities are shown. Everything else (Tier 2/3 cities, outside India) fails."
+    "_note": "The spec lists Chennai, Kolkata and Ahmedabad as Tier 1; Mesa removed Kolkata and Ahmedabad (approved decision 1) and added Chennai back on 20 Dec 2026. A role listed in several cities passes if at least one is allowed, and only the allowed cities are shown. Everything else (Tier 2/3 cities, outside India) fails."
   },
   "roles": [
     {

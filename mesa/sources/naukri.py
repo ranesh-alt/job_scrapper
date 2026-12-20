@@ -24,7 +24,7 @@ from . import common, session
 KEY = "naukri"
 BASE = "https://www.naukri.com"
 HEADLESS = True                      # see module docstring; a visible window is the owner's call, not this adapter's
-CITY_SLUGS = {"Bengaluru": "bangalore", "Mumbai": "mumbai", "Delhi NCR": "delhi-ncr", "Hyderabad": "hyderabad", "Pune": "pune"}
+CITY_SLUGS = {"Bengaluru": "bangalore", "Mumbai": "mumbai", "Delhi NCR": "delhi-ncr", "Hyderabad": "hyderabad", "Pune": "pune", "Chennai": "chennai"}
 REMOTE_PARAM = "&wfhType=2"          # Naukri's 'Remote' work-mode filter (unverified)
 SALARY_PARAM = "ctcFilter"           # (unverified)
 SALARY_BANDS = [(0, "0to3"), (3, "3to6"), (6, "6to10"), (10, "10to15"), (15, "15to25"), (25, "25to50"), (50, "50to75"), (75, "75to100")]   # lakhs: (floor, filter value)

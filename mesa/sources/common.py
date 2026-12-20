@@ -28,6 +28,7 @@ BLOCKS_FILE = "blocks.json"                # cache/: {site: {"at", "reason", "un
 QUIET_LIMIT = 3          # searches in a row with no usable answer at all (no data in the page / no API answer)  -> blocked
 EMPTY_LIMIT = 6          # searches in a row that answered properly but with zero cards (or a role page the board lacks) -> partial
 SAME_LIMIT = 3           # times in a row the very same list of cards came back for different searches             -> partial
+TRANSIENT_LIMIT = 4      # job pages in a row that failed to open (network errors, timeouts)                       -> stop
 NO_JD_LIMIT = 3          # job pages in a row that opened but showed no description                                 -> blocked
 DEFAULT_COOLDOWN_HOURS = 12      # only used when rules.pacing.block_cooldown_hours is missing
 
@@ -307,9 +308,20 @@ def run_details(key, jobs, ctx, read_one, kind="job_views", opener=None):
         def loop(handle):
             nonlocal done
             no_jd = 0
+            bad = 0
             for j in todo:
                 run.load(kind, search=False)
-                read_one(j, run, handle)
+                try:
+                    read_one(j, run, handle)
+                except (BudgetStop, Stalled, Cooldown, Refused, Blocked, NeedsLogin):
+                    raise
+                except Exception as e:                  # one page failing (network blip, timeout) must not abandon the rest
+                    bad += 1
+                    run.notes.append(f"{j.get('id')}: job page could not be opened ({e.__class__.__name__}: {_reason(e)[:80]})")
+                    if bad >= TRANSIENT_LIMIT:
+                        raise
+                    continue
+                bad = 0
                 j["fetched_at"] = schema.now_iso()
                 done += 1
                 no_jd = 0 if (j.get("description_complete") or j.get("closed")) else no_jd + 1

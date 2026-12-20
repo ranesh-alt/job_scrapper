@@ -29,6 +29,17 @@ class ToProfile(unittest.TestCase):
     def test_public_company(self):
         self.assertEqual(cr.to_profile(dict(CUBE, is_public_listed_company=True), R)["funding_stage"], "Public")
 
+    def test_previous_experience_is_merged_and_shown(self):
+        rec = {"identified": True, "founders": [{"name": "Suhail Abidi", "role": "CEO", "colleges": ["IIT Kanpur"]}], "sources": ["https://a.com"]}
+        n = cr.merge_founders(rec, {"founders": [{"name": "suhail  abidi", "previous": "ex-McKinsey", "colleges": ["Stanford GSB"]},
+                                                 {"name": "New Person", "role": "CTO", "colleges": [], "previous": "ex-Google"}], "sources": ["https://b.com"]})
+        self.assertEqual(n, 2)
+        self.assertEqual(rec["founders"][0]["previous"], "ex-McKinsey")
+        self.assertEqual(rec["founders"][0]["colleges"], ["IIT Kanpur", "Stanford GSB"])
+        fl = cr.to_profile(dict(rec, about="x"), R)["founders_list"]
+        self.assertEqual([f["previous"] for f in fl], ["ex-McKinsey", "ex-Google"])
+        self.assertEqual(cr._first_json('Here: {"a": 1} and {"b": 2}'), {"a": 1})
+
     def test_founders_only_top_colleges(self):
         f = cr.founders_from(CUBE, R)
         self.assertEqual((f["status"], f["schools"]), ("found", ["Stanford", "IIT Kanpur"]))

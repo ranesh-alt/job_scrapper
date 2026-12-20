@@ -23,7 +23,7 @@ ROLE_GAPS = {
     "eir": "no role page",
     "revenue": "no role page ('revenue-operations-jobs' has no job data)",
 }
-CITY_SLUGS = {"Bengaluru": "bangalore-bengaluru", "Mumbai": "mumbai", "Delhi NCR": "delhi-ncr-gurgaon-noida", "Hyderabad": "hyderabad", "Pune": "pune"}
+CITY_SLUGS = {"Bengaluru": "bangalore-bengaluru", "Mumbai": "mumbai", "Delhi NCR": "delhi-ncr-gurgaon-noida", "Hyderabad": "hyderabad", "Pune": "pune", "Chennai": "chennai"}
 WORK_MODE = {"remote_not_okay": "On-site", "remote_only": "Remote", "hybrid": "Hybrid"}     # only 'remote_not_okay' has been seen live
 
 

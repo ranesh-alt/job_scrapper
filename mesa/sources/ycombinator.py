@@ -20,7 +20,7 @@ ROLES = ["operations", "product-manager", "marketing", "sales-manager"]       # 
 # rules.json role id -> why it cannot be searched by name here (the broad 'operations' page is read instead)
 ROLE_GAPS = {r: "no role page and no keyword search; the broad 'operations' page is read and titles are checked afterwards"
              for r in ("founders_office", "chief_of_staff", "eir", "strategy", "program_manager", "revenue")}
-CITY_SLUGS = {"Bengaluru": ["bengaluru"], "Mumbai": ["mumbai"], "Delhi NCR": ["delhi"], "Hyderabad": ["hyderabad"], "Pune": ["pune"]}
+CITY_SLUGS = {"Bengaluru": ["bengaluru"], "Mumbai": ["mumbai"], "Delhi NCR": ["delhi"], "Hyderabad": ["hyderabad"], "Pune": ["pune"], "Chennai": ["chennai"]}
 
 
 def search_urls(rules):

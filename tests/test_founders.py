@@ -96,7 +96,7 @@ class GoogleSearch(unittest.TestCase):
         for q in qs:
             self.assertIn("site:jobs.lever.co", q)
             self.assertIn("Bengaluru", q)
-            self.assertNotIn("Chennai", q); self.assertNotIn("Kolkata", q); self.assertNotIn("Ahmedabad", q)
+            self.assertNotIn("Kolkata", q); self.assertNotIn("Ahmedabad", q)
 
     def test_ats_board(self):
         self.assertEqual(google_search.ats_board("https://jobs.lever.co/acme/123-abc"), ("lever", "acme"))

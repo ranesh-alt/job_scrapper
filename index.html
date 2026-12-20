@@ -361,7 +361,7 @@ details.morefilters>summary::before{content:"＋ ";color:var(--ink3)}details.mor
 .flow .fs.x{background:var(--fail-bg)}.flow .fs.x .n{color:var(--fail)}
 .st.ok,.st.partial,.st.blocked,.st.needs_login,.st.error,.st.notrun{font-weight:600}
 @media (max-width:900px){.keys{grid-template-columns:repeat(3,minmax(0,auto))}.detail{grid-template-columns:minmax(0,1fr)!important}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:560px){.keys{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}.keys .v{max-width:none;white-space:normal}.row{padding:14px!important}.top{padding:8px 12px;gap:8px}.brand span{display:none}.meta{display:none}.tabs{overflow-x:auto;scrollbar-width:none}.tiles{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.toolbar{gap:6px}.toolbar .btn{padding:6px 10px;font-size:12.5px}.toolbar .sep{display:none}.toolbar .grow{flex-basis:100%;height:0}.keys{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}.keys .v{max-width:none;white-space:normal}.row{padding:14px!important}.top{padding:8px 12px;gap:8px}.brand span{display:none}.meta{display:none}.tabs{overflow-x:auto;scrollbar-width:none}.tiles{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <header class="top" id="top">
   <div class="brand"><img src="/assets/mesa-logo.png" alt="Mesa School of Business"><span>Job sourcing</span></div>
@@ -582,7 +582,8 @@ function detail(j){
   const fl=p.founders_list||[];
   const founders=h("section",null,h("h5",null,"Founders"),
     fl.length?h("ul",{class:"fl"},fl.map(x=>h("li",null,h("b",null,x.name),x.role?h("span",{class:"r"}," · "+x.role):null,
-        (x.colleges||[]).length?h("span",{class:"c"},x.colleges.map((c,i)=>[i?", ":"",h("span",{class:isTop(c)?"tc":""},c)])):h("span",{class:"c muted"},"Education not found"))))
+        (x.colleges||[]).length?h("span",{class:"c"},x.colleges.map((c,i)=>[i?", ":"",h("span",{class:isTop(c)?"tc":""},c)])):h("span",{class:"c muted"},"Education not found"),
+        x.previous?h("span",{class:"c"},"Earlier: "+x.previous):null)))
     :f.status==="found"?h("p",null,f.schools.join(", "),f.evidence?h("span",{class:"muted"},` — “${f.evidence}”`):null)
     :h("p",{class:"muted"},f.status==="none_found"?"No founder from a top college found.":"Founders not researched yet."));
   const ri=reviewInfo(j),desc=String(j.description||"").trim();
@@ -796,9 +797,11 @@ function viewHealth(){
     h("div",{class:"tile"},h("div",{class:"k"},"Next scheduled refresh"),h("div",{class:"v"},nx?"About "+fmtTime(nx):"Not scheduled"),h("div",{class:"s"},every?`Every ${every} hours, on the office computer`:"")),
     h("div",{class:"tile"},h("div",{class:"k"},"Refresh now"),HOSTED?h("div",{class:"s",style:"margin-top:6px"},"Only possible on the office computer. New results appear here automatically."):
       h("button",{type:"button",class:"btn primary","data-fk":"refresh2",style:"margin-top:6px",disabled:!!s.running,onclick:startRefresh},s.running?"Refresh in progress…":"Refresh now")));
-  const fs=(n,l,c)=>h("div",{class:"fs "+(c||"")},h("div",{class:"n num"},n??"–"),h("div",{class:"l"},l));
-  const flow=h("section",{class:"panel card","aria-label":"Job sourcing funnel"},h("h2",null,"Job sourcing funnel",h("span",{class:"muted",style:"font-weight:400;font-size:13px;margin-left:8px"},"last refresh; Keep, Drop and company research since then change the tab counts")),
-    h("div",{class:"flow"},fs(F.scraped,"Posts found on the boards"),fs(F.evaluated,"Checked against the rules"),fs(F.qualified,"Qualified","q"),fs(F.review,"Needs review","r"),fs(F.rejected,"Excluded","x")),
+  const fs=(n,l,c,then)=>h("div",{class:"fs "+(c||"")},h("div",{class:"n num"},n??"–"),h("div",{class:"l"},l),then!=null&&then!==n?h("div",{class:"l",style:"opacity:.75;font-size:11.5px"},`${then} at the last refresh`):null);
+  const nowQ=D.loaded?usableQ().length:null,nowR=D.loaded?byVerdict("review").length:null,nowX=D.loaded?byVerdict("rejected").length:null;
+  const flow=h("section",{class:"panel card","aria-label":"Job sourcing funnel"},h("h2",null,"Job sourcing funnel"),
+    h("p",{class:"hintline",style:"margin:-4px 0 10px"},"Counts now include Keep and Drop decisions and company research made after the last refresh."),
+    h("div",{class:"flow"},fs(F.scraped,"Posts found on the boards"),fs(F.evaluated,"Checked against the rules"),fs(nowQ??F.qualified,"Qualified now","q",F.qualified),fs(nowR??F.review,"Need review now","r",F.review),fs(nowX??F.rejected,"Excluded now","x",F.rejected)),
     F.carried_over?h("p",{class:"hintline"},`${F.carried_over} jobs were kept from the refresh before, because their board was not read this time.`):null);
   const table=h("section",{class:"panel","aria-label":"Job boards"},h("div",{class:"scroller"},h("table",{class:S.dens==="compact"?"compact":""},
     h("caption",{class:"sr"},"Job boards in the last refresh"),

@@ -28,7 +28,7 @@ from . import common
 KEY = "instahyre"
 BASE = "https://www.instahyre.com"
 API = BASE + "/api/v1/candidate_opportunities/job_search?company_size=0&isLandingPage=true&job_type=0&offset={offset}&skills={title}{locs}"
-CITY_NAMES = {"Bengaluru": ["Bangalore"], "Mumbai": ["Mumbai"], "Delhi NCR": ["Delhi", "Gurgaon", "Noida"], "Hyderabad": ["Hyderabad"], "Pune": ["Pune"]}
+CITY_NAMES = {"Bengaluru": ["Bangalore"], "Mumbai": ["Mumbai"], "Delhi NCR": ["Delhi", "Gurgaon", "Noida"], "Hyderabad": ["Hyderabad"], "Pune": ["Pune"], "Chennai": ["Chennai"]}
 PAGE_CACHE = "instahyre_pages.json"     # cache/: what each job page said (date, JD ...), so later runs do not open the same page again
 CACHED = ("posted_at", "posted_precision", "description", "description_complete", "experience_text", "ctc_text")
 VIEWS_CURSOR = "instahyre.views_cursor"

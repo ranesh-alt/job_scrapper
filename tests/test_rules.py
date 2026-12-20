@@ -407,7 +407,7 @@ class LocationsExtra(unittest.TestCase):
         for raw, status, locs in [
             (["Bengaluru/Bangalore"], "pass", ["Bengaluru"]), (["Gurgaon/Gurugram"], "pass", ["Delhi NCR"]), (["Delhi / NCR"], "pass", ["Delhi NCR"]),
             (["Mumbai (All Areas)"], "pass", ["Mumbai"]), (["Pimpri-Chinchwad, Maharashtra"], "pass", ["Pune"]), (["Thane"], "pass", ["Mumbai"]),
-            (["Bengaluru, Mumbai, Pune"], "pass", ["Bengaluru", "Mumbai", "Pune"]), (["Chennai, Bengaluru"], "pass", ["Bengaluru"]),
+            (["Bengaluru, Mumbai, Pune"], "pass", ["Bengaluru", "Mumbai", "Pune"]), (["Kolkata, Bengaluru"], "pass", ["Bengaluru"]),
             (["Indore", "Hyderabad", "Jaipur"], "pass", ["Hyderabad"]), (["Bengaluru", "Remote"], "pass", ["Bengaluru", "Remote"]),
             (["India", "Miami", "United States", "Amsterdam", "Berlin", "Delhi NCR", "Mumbai", "Remote"], "pass", ["Delhi NCR", "Mumbai", "Remote"]),
             (["Work from home"], "pass", ["Remote"]), (["Anywhere in India"], "pass", ["Remote"]), (["Pan India"], "pass", ["Remote"]),
@@ -682,8 +682,8 @@ class RoundTrip(unittest.TestCase):
         self.assertEqual([(x["id"], x["status"]) for x in j["checks"]], [("title", "pass"), ("age", "pass"), ("location", "pass"), ("ctc", "pass")])
 
     def test_every_detail_is_one_readable_sentence(self):
-        jobs = [job(), job("Software Engineer"), job(posted_at=None), job(locations_raw=["Chennai"]), job(locations_raw=[]), job(ctc_text="₹5L - ₹8L"),
-                job("Hotel Operations Manager"), job("Business Analyst"), job(locations_raw=["Chennai", "Pune"]), job(ctc_hidden_band="25L+")]
+        jobs = [job(), job("Software Engineer"), job(posted_at=None), job(locations_raw=["Kolkata"]), job(locations_raw=[]), job(ctc_text="₹5L - ₹8L"),
+                job("Hotel Operations Manager"), job("Business Analyst"), job(locations_raw=["Kolkata", "Pune"]), job(ctc_hidden_band="25L+")]
         for j in jobs:
             for chk in R.apply_cheap_checks(j, ctx())["checks"]:
                 with self.subTest(detail=chk["detail"]):
@@ -849,15 +849,15 @@ class ReviewLocations(unittest.TestCase):
         self.assertEqual(R.locate([], rules)["status"], "fail")
 
     def test_j7_remote_tied_to_an_excluded_city_fails(self):
-        for raw, city in [("Remote (Chennai)", "Chennai"), ("WFH - Kolkata", "Kolkata"), ("Chennai (Remote)", "Chennai"), ("Work from home, Ahmedabad", "Ahmedabad")]:
+        for raw, city in [("Remote (Kolkata)", "Kolkata"), ("WFH - Kolkata", "Kolkata"), ("Kolkata (Remote)", "Kolkata"), ("Work from home, Ahmedabad", "Ahmedabad")]:
             with self.subTest(raw=raw):
                 r = R.locate([raw], RULES)
                 self.assertEqual((r["status"], r["locations"], r["work_mode"]), ("fail", [], "Remote"))
                 self.assertEqual(r["detail"], f"Location: remote, but tied to {city}, which Mesa excludes")
-        self.assertEqual(R.locate(["Remote (Chennai)", "Bengaluru"], RULES)["locations"], ["Bengaluru"])
+        self.assertEqual(R.locate(["Remote (Kolkata)", "Bengaluru"], RULES)["locations"], ["Bengaluru"])
         self.assertEqual(R.locate(["Remote (Pune)"], RULES)["locations"], ["Pune"])
         self.assertEqual(R.locate(["Remote - India"], RULES)["locations"], ["Remote"])
-        self.assertEqual(R.locate(["Chennai", "Remote"], RULES)["locations"], ["Remote"], "two separate entries are two options")
+        self.assertEqual(R.locate(["Kolkata", "Remote"], RULES)["locations"], ["Remote"], "two separate entries are two options")
 
 
 class ReviewTitles(unittest.TestCase):

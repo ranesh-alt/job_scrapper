@@ -27,7 +27,7 @@ ROLE_GAPS = {
     "strategy": "no role page ('strategy', 'business-operations' are not role pages)",
     "revenue": "no role page ('revenue-operations' is not one)",
 }
-CITY_SLUGS = {"Bengaluru": ["bangalore"], "Mumbai": ["mumbai"], "Delhi NCR": ["delhi", "gurgaon", "noida"], "Hyderabad": ["hyderabad"], "Pune": ["pune"]}
+CITY_SLUGS = {"Bengaluru": ["bangalore"], "Mumbai": ["mumbai"], "Delhi NCR": ["delhi", "gurgaon", "noida"], "Hyderabad": ["hyderabad"], "Pune": ["pune"], "Chennai": ["chennai"]}
 INDIA = "india"                 # the India-wide page also lists remote roles open to India
 WORK_MODE = {"ONSITE": "On-site", "REMOTE": "Remote", "HYBRID": "Hybrid"}
 

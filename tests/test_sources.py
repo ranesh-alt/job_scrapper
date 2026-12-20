@@ -14,7 +14,7 @@ from mesa.sources import common, company_board, cutshort, iimjobs, instahyre, li
 
 FIX = schema.FIXTURES / "sources"
 TODAY = date(2026, 12, 19)
-EXCLUDED = ("chennai", "kolkata", "calcutta", "ahmedabad", "gandhinagar")
+EXCLUDED = ("kolkata", "calcutta", "ahmedabad", "gandhinagar")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -254,7 +254,7 @@ class Builders(Base):
 
     def test_linkedin_urls(self):
         urls = linkedin.search_urls(self.rules)
-        self.assertEqual(len(urls), 5 * 8)                               # 4 spec strings + uncovered titles, x remote-India + 7 city names
+        self.assertEqual(len(urls), 5 * 9)                               # 4 spec strings + uncovered titles, x remote-India + 8 city names
         for fam, label, u in urls:
             self.assertIn(self.rules["linkedin_past_week_param"], u)
             self.assertIn("f_TPR=r604800", u)
@@ -265,7 +265,7 @@ class Builders(Base):
             self.assertIn(q, kw, "the spec's boolean strings are used verbatim")
         places = {parse_qs(urlparse(u).query)["location"][0] for *_, u in urls}
         self.assertEqual(places, {"India", "Bengaluru, Karnataka, India", "Mumbai, Maharashtra, India", "Delhi, India", "Gurugram, Haryana, India",
-                                  "Noida, Uttar Pradesh, India", "Hyderabad, Telangana, India", "Pune, Maharashtra, India"})
+                                  "Noida, Uttar Pradesh, India", "Hyderabad, Telangana, India", "Pune, Maharashtra, India", "Chennai, Tamil Nadu, India"})
         self.assertTrue(all("f_WT=2" in u for _, label, u in urls if label.startswith("Remote")))
 
     def test_all_ten_roles_are_searched(self):
@@ -281,7 +281,7 @@ class Builders(Base):
         u = naukri.search_url("product manager", "bangalore", self.rules)
         self.assertEqual(u, "https://www.naukri.com/product-manager-jobs-in-bangalore?k=product%20manager&l=bangalore&jobAge=7")
         self.assertEqual(naukri.proving_bands(self.rules), ("25L+", "&ctcFilter=25to50&ctcFilter=50to75&ctcFilter=75to100", 25))
-        self.assertEqual(len(naukri.search_plan(self.rules)), 5 * 6)     # 5 keyword sets x (5 city groups + remote)
+        self.assertEqual(len(naukri.search_plan(self.rules)), 5 * 7)     # 5 keyword sets x (6 city groups + remote)
 
     def test_title_prefilter(self):
         self.assertTrue(common.title_wanted("Senior Product Manager - Payments", self.rules))

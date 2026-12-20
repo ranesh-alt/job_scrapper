@@ -32,7 +32,8 @@ KEY = "linkedin"
 BASE = "https://www.linkedin.com"
 CITY_NAMES = {"Bengaluru": ["Bengaluru, Karnataka, India"], "Mumbai": ["Mumbai, Maharashtra, India"],
               "Delhi NCR": ["Delhi, India", "Gurugram, Haryana, India", "Noida, Uttar Pradesh, India"],
-              "Hyderabad": ["Hyderabad, Telangana, India"], "Pune": ["Pune, Maharashtra, India"]}
+              "Hyderabad": ["Hyderabad, Telangana, India"], "Pune": ["Pune, Maharashtra, India"],
+              "Chennai": ["Chennai, Tamil Nadu, India"]}
 REMOTE_PARAM = "&f_WT=2"        # 'Remote' work type; honoured only when signed in
 COMPANY_CACHE = "li_company.json"
 SIGNED_IN_REASON = "Signed-in LinkedIn layout is not supported yet; nothing was read"

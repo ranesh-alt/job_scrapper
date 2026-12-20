@@ -17,7 +17,7 @@ EDU = [("masters_required", "Master's/MBA required", "MBA from a Tier 1 institut
        ("not_stated", "Not stated", ""), ("not_checked", "Not checked", "")]
 STAGES = ["Seed", "Series A", "Series B", "Series C", "Late stage", "Bootstrapped", None, None]
 BANDS = ["11-50", "51-200", "201-500", "501-1,000", None]
-REJECTS = [("title", "Title 'Technical Program Manager' hits exclude keyword 'Technical'"), ("age", "Posted 11 days ago (cap is 7)"), ("location", "Chennai is not on Mesa's city list"),
+REJECTS = [("title", "Title 'Technical Program Manager' hits exclude keyword 'Technical'"), ("age", "Posted 11 days ago (cap is 7)"), ("location", "Kolkata is not on Mesa's city list"),
            ("ctc", "Listed CTC tops out at 14 LPA (floor is 20)"), ("education", "JD asks only for a bachelor's degree"), ("company", "4,200 employees (cap is 1,000)"),
            ("agency", "2 agency signals: name contains 'Staffing'; JD says 'our client'"), ("duplicate", "Already shipped in BATCH-2026-12-18")]
 

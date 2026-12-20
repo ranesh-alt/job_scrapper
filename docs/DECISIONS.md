@@ -4,7 +4,7 @@ These were approved by the Mesa owner after the spec arrived. Where they differ 
 
 | # | Topic | Decision |
 |---|---|---|
-| 1 | Cities | Bengaluru, Mumbai, Delhi NCR (Delhi, Gurugram, Noida), Hyderabad, Pune, plus remote roles open across India. **Chennai, Kolkata and Ahmedabad are excluded** even though the spec lists them. |
+| 1 | Cities | Bengaluru, Mumbai, Delhi NCR (Delhi, Gurugram, Noida), Hyderabad, Pune, plus remote roles open across India. **Kolkata and Ahmedabad are excluded** (Chennai was excluded too until the owner added it back on 20 Dec 2026) even though the spec lists them. |
 | 2 | CTC floor | 20 LPA, as in the spec. |
 | 3 | CTC ranges | A range passes when its top is 20 LPA or more (e.g. 15-25 LPA passes). Not listed passes. |
 | 4 | Experience | No experience cap; the spec has none. Years asked are recorded and feed Level. |

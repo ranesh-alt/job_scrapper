@@ -61,7 +61,7 @@ Return ONLY one JSON object, no other text:
  "total_raised_usd": number|null,
  "latest_round": {{"stage": str, "amount": str|null, "date": "YYYY-MM or YYYY", "lead_investors": [str]}} | null,
  "investors": [str],
- "founders": [{{"name": str, "role": str|null, "colleges": [str]}}],
+ "founders": [{{"name": str, "role": str|null, "colleges": [str], "previous": "earlier companies and roles in a few words, e.g. 'ex-McKinsey, ex-Flipkart product lead'" | null}}],
  "sources": [str]
 }}"""
 
@@ -157,7 +157,8 @@ def to_profile(rec, rules):
         out["funding_source"], out["funding_url"] = "Claude research", fs
     if rec.get("is_subsidiary_of"):
         out["parent_company"] = str(rec["is_subsidiary_of"])[:80]
-    fl = [{"name": str(f["name"])[:60], "role": str(f.get("role") or "")[:40], "colleges": [str(c)[:60] for c in (f.get("colleges") or [])][:4]}
+    fl = [{"name": str(f["name"])[:60], "role": str(f.get("role") or "")[:40], "colleges": [str(c)[:60] for c in (f.get("colleges") or [])][:4],
+           "previous": str(f.get("previous") or "")[:140]}
           for f in rec.get("founders") or [] if isinstance(f, dict) and f.get("name")][:5]
     if fl:
         out["founders_list"] = fl
@@ -188,6 +189,75 @@ def founders_from(rec, rules):
 
 
 GOOGLE_ONLY = ("about", "about_long")
+
+FOUNDERS_PROMPT = """Find the founders of this company and, for each, their earlier work experience and where they studied. Use web search. Be accurate: leave a field null if you cannot confirm it from a source. Never guess.
+
+Company: {company}
+Website: {website}
+What it does: {about}
+Founders already known (may be incomplete): {known}
+
+Return ONLY one JSON object:
+{{"founders": [{{"name": str, "role": str|null, "colleges": [str], "previous": "earlier companies and roles in a few words, e.g. 'ex-McKinsey; ex-Flipkart product lead'" | null}}], "sources": [str]}}"""
+
+
+def ask_founders(company, prof, known, ctx, model="claude-haiku-5-5", searches=2, timeout=120):
+    """Cheap second pass (Haiku, at most 2 searches): founders' previous experience. -> (dict or None, usage, error)."""
+    key = _key()
+    if not key:
+        return None, {}, "no ANTHROPIC_API_KEY in .env"
+    prompt = FOUNDERS_PROMPT.format(company=company, website=prof.get("website") or "unknown", about=(prof.get("about") or "unknown")[:300],
+                                    known=", ".join(f"{f.get('name')} ({f.get('role') or 'founder'})" for f in known) or "none")
+    body = {"model": model, "max_tokens": 3000, "messages": [{"role": "user", "content": prompt}],
+            "tools": [{"type": "web_search_20250305", "name": "web_search", "max_uses": searches}]}
+    req = urllib.request.Request(API, data=json.dumps(body).encode(), headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            d = json.loads(r.read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as e:
+        if e.code in (429, 529):
+            raise common.BudgetStop(f"Claude is rate-limiting or overloaded ({e.code})")
+        return None, {}, f"HTTP {e.code}"
+    text = "".join(b.get("text", "") for b in d.get("content", []) if b.get("type") == "text")
+    return _first_json(text), d.get("usage") or {}, "" if _first_json(text) is not None else "no JSON in the answer"
+
+
+def _first_json(text):
+    """The first complete JSON object in the text (answers sometimes add a sentence or a second block after it)."""
+    dec = json.JSONDecoder()
+    for m in re.finditer(r"\{", text or ""):
+        try:
+            obj, _ = dec.raw_decode(text[m.start():])
+            if isinstance(obj, dict):
+                return obj
+        except ValueError:
+            continue
+    return None
+
+
+def merge_founders(rec, extra):
+    """Add 'previous' (and colleges/role/new founders) from the founders pass into a cached research record. Names matched loosely."""
+    if not (isinstance(rec, dict) and isinstance(extra, dict)):
+        return 0
+    have = rec.setdefault("founders", [])
+    key = lambda n: re.sub(r"[^a-z]", "", str(n).lower())
+    n = 0
+    for f in extra.get("founders") or []:
+        if not isinstance(f, dict) or not f.get("name"):
+            continue
+        hit = next((x for x in have if key(x.get("name")) == key(f["name"]) or (key(f["name"]) and key(f["name"]) in key(x.get("name")))), None)
+        if hit is None:
+            if not have or len(have) < 5:
+                have.append({"name": f["name"], "role": f.get("role"), "colleges": f.get("colleges") or [], "previous": f.get("previous")}); n += 1
+            continue
+        if f.get("previous") and not hit.get("previous"):
+            hit["previous"] = f["previous"]; n += 1
+        for c in f.get("colleges") or []:
+            if c and c not in (hit.get("colleges") or []):
+                hit.setdefault("colleges", []).append(c)
+    if extra.get("sources"):
+        rec["sources"] = list(dict.fromkeys((rec.get("sources") or []) + [s for s in extra["sources"] if str(s).startswith("http")]))[:10]
+    return n
 
 
 def dom(u):
