@@ -174,20 +174,15 @@ def from_site(job, ctx, budget):
 
 
 def from_google(job, ctx, budget):
-    from ..sources import google_search as g
-    key, cx = g.credentials()
-    if not (key and cx) or budget["searches"] <= 0 or common.block_reason("google_search", ctx):
-        return None
-    if not ctx.spend("google_search", "searches"):
-        budget["searches"] = 0
+    from ..sources import search_api
+    if not search_api.provider()[0] or budget["searches"] <= 0 or common.block_reason("google_search", ctx):
         return None
     budget["searches"] -= 1
-    common.pace(ctx, "google_search")
     company = names.primary(job.get("company") or "") or job.get("company") or ""
     schools = "(" + " OR ".join(["IIT", "IIM", "ISB", "Stanford", "Harvard", "Wharton", "INSEAD", "BITS Pilani", "XLRI", "MIT"]) + ")"
     try:
-        items, _ = g._api_get({"q": f'"{company}" (founder OR co-founder OR founded) {schools}', "num": 10}, key, cx, ctx)
-    except common.BudgetStop:
+        items = search_api.search(f'"{company}" (founder OR co-founder OR founded) {schools}', ctx)["organic"]
+    except (common.BudgetStop, search_api.NotSetUp, common.Cooldown):
         budget["searches"] = 0
         return None
     except Exception as e:

@@ -178,9 +178,10 @@ def fetch(ctx):
     def impl(run):
         if not getattr(ctx, "live", True):
             raise common.Offline("ctx.live is False: no network in offline mode")
-        key, cx = credentials()
-        if not (key and cx):
-            raise NotSetUp("Google search is not set up yet: the owner has to add GOOGLE_CSE_KEY and GOOGLE_CSE_CX to the .env file")
+        from . import search_api
+        prov, why = search_api.provider()
+        if not prov:
+            raise NotSetUp(why)
         g = ctx.rules.get("google_search") or {}
         boards, pages = {}, []
         seen_urls = set()
@@ -188,7 +189,11 @@ def fetch(ctx):
         def one(q):
             for page in range(int(g.get("pages_per_query", 1))):
                 run.load("searches")
-                items, total = _api_get({"q": q, "num": 10, "start": 1 + 10 * page, "dateRestrict": g.get("date_restrict", "d7")}, key, cx, ctx)
+                try:
+                    res = search_api.search(q, ctx, recent_days=7, count=False)
+                except search_api.NotSetUp as e:
+                    raise NotSetUp(str(e))
+                items, total = res["organic"], len(res["organic"])
                 run.answer([i.get("link") for i in items if i.get("link")])
                 for it in items:
                     u = (it.get("link") or "").split("#")[0]
@@ -200,8 +205,7 @@ def fetch(ctx):
                         boards.setdefault(b, _company_from(it))
                     elif not NOT_A_JOB.search(u):
                         pages.append(u)
-                if len(items) < 10 or 10 * (page + 1) >= total:
-                    break
+                break                              # one page per query: the allowance is better spent on more queries
         common.rotating(run, queries(ctx.rules), one, name="google_search_queries")
         run.stats["boards_found"] = len(boards)
         run.stats["boards_new"] = register_boards(boards, ctx)
