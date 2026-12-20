@@ -127,7 +127,7 @@ def to_profile(rec, rules):
         out["hq"] = str(rec["headquarters"])[:80]
     sz = company.parse_size(str(rec.get("employees") or "").replace("employees", "").strip() or None)
     if sz:
-        hc = company._hc(sz, "Claude research" + (f" ({rec['employees_source']})" if rec.get("employees_source") else ""), rules)
+        hc = company._hc(sz, "Claude research", rules)
         if hc:
             out.update(hc)
     stage = rec.get("funding_stage")
@@ -157,6 +157,10 @@ def to_profile(rec, rules):
         out["funding_source"], out["funding_url"] = "Claude research", fs
     if rec.get("is_subsidiary_of"):
         out["parent_company"] = str(rec["is_subsidiary_of"])[:80]
+    fl = [{"name": str(f["name"])[:60], "role": str(f.get("role") or "")[:40], "colleges": [str(c)[:60] for c in (f.get("colleges") or [])][:4]}
+          for f in rec.get("founders") or [] if isinstance(f, dict) and f.get("name")][:5]
+    if fl:
+        out["founders_list"] = fl
     out["research_note"] = str(rec.get("identity_note") or "")[:200]
     out["research_sources"] = [s for s in rec["sources"] if str(s).startswith("http")][:6]
     return out
@@ -184,6 +188,10 @@ def founders_from(rec, rules):
 
 
 GOOGLE_ONLY = ("about", "about_long")
+
+
+def dom(u):
+    return re.sub(r"^https?://(www\.)?", "", str(u or "")).split("/")[0]
 
 
 def run(jobs, ctx, max_companies=None):
@@ -234,7 +242,7 @@ def run(jobs, ctx, max_companies=None):
                 stats["identified" if got else "not_identified"] += 1
             for f, v in got.items():
                 board_value = prof.get(f) and f"{prof.get(f + '_source') or prof.get('headcount_source') or ''}".find("Google") < 0
-                if not prof.get(f) or f in GOOGLE_ONLY or f.startswith("research") or f in ("funding_stage", "latest_round", "latest_round_date", "raised_usd", "investors", "funding_source", "funding_url", "lead_investors") \
+                if not prof.get(f) or f in GOOGLE_ONLY or f.startswith("research") or f == "founders_list" or f in ("funding_stage", "latest_round", "latest_round_date", "raised_usd", "investors", "funding_source", "funding_url", "lead_investors") \
                         or (f in ("headcount", "headcount_band", "headcount_source") and not board_value) or (f in ("headcount", "headcount_band", "headcount_source") and rec.get("employees") and re.match(r"^\d[\d,]*$", str(rec["employees"]))):
                     prof[f] = v
             fr = founders_from(rec, rules)
@@ -243,6 +251,12 @@ def run(jobs, ctx, max_companies=None):
                 job["notes"] = [n for n in job.get("notes") or [] if not str(n).startswith("Founders from")]
                 if fr["status"] == "found":
                     job["notes"].append(f"Founders from {', '.join(fr['schools'][:3])} (Claude research)")
+            # 'no company website is known' was the only agency doubt: research identified the company and its website
+            ag = next((c for c in job.get("checks") or [] if c.get("id") == "agency"), None)
+            if ag and ag.get("status") in ("review", "unknown") and "no company website is known" in (ag.get("detail") or "") \
+                    and got.get("website") and not re.search(r"recruit|staffing|placement|consult|talent|manpower|hr services", f"{rec.get('sector')} {rec.get('about')}", re.I):
+                schema.check(job, "agency", "pass", f"Company identified by research: {dom(got['website'])}, {str(rec.get('sector') or 'own business')[:60]}")
+                stats["agency_cleared"] = stats.get("agency_cleared", 0) + 1
             before = schema.status_of(job, "company")
             st, detail, _ = company.assess(prof, rules)
             if st != before and before in ("unknown", None) and job.get("verdict") != "rejected":

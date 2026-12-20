@@ -142,7 +142,7 @@ select.sel{border:1px solid var(--line);border-radius:8px;background:var(--panel
 .pill button{all:unset;cursor:pointer;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;line-height:1}.pill button:hover{background:rgba(0,0,0,.1)}
 .pill button:focus-visible{outline:2px solid var(--accent)}
 .list{overflow:hidden}
-.row{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,.9fr) 68px;gap:18px;padding:14px 18px;border-top:1px solid var(--line2);align-items:start;cursor:pointer}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 200px auto;gap:20px;padding:14px 18px;border-top:1px solid var(--line2);align-items:start;cursor:pointer}
 .row:first-child{border-top:0}.row:hover,.row.open{background:var(--hover)}
 .row>div{min-width:0}
 .title{font:600 15px var(--display);letter-spacing:-.005em;overflow-wrap:anywhere}
@@ -262,6 +262,34 @@ dialog .dbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
   .row .act{grid-column:2;grid-row:1}
   .top .seg{display:none}
 }
+
+/* ---- job rows v2 ---- */
+.co .facts2{color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.co .name a{color:inherit;text-decoration:none}.co .name a:hover{text-decoration:underline}
+.blurb{color:var(--ink2);font-size:13px;margin:4px 0 0;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.tag.money{background:var(--pass-bg);color:var(--pass);font-weight:600}
+.tag.warn{background:transparent;border:1px dashed var(--line);color:var(--ink3)}
+.tag.fnd{font-weight:600}
+.side{font-size:13px;display:grid;gap:3px;color:var(--ink2);text-align:right}
+.side .city{color:var(--ink);font-weight:600}
+.side .when b{color:var(--ink);font-weight:500}
+.act{align-items:center}
+.act .linkbtn{font-size:12.5px;margin-right:6px;white-space:nowrap}
+.rank{font:600 12px var(--sans);color:var(--ink3);min-width:18px;display:inline-block}
+/* details v2 */
+.detail{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.95fr)!important;gap:28px!important}
+.detail section>p{margin:0 0 10px;color:var(--ink);line-height:1.5}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0;font-size:13px}
+.dl dt{color:var(--ink3);white-space:nowrap}.dl dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
+.fl{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.fl li{font-size:13px;color:var(--ink)}.fl .r{color:var(--ink3)}.fl .c{display:block;color:var(--ink2);font-size:12.5px}
+.fl .tc{color:#1f4fa3;font-weight:600}[data-theme="dark"] .fl .tc{color:#9cc0ff}
+.srcs{grid-column:1/-1;font-size:12px;color:var(--ink3);border-top:1px solid var(--line2);padding-top:8px}
+.srcs a{color:var(--ink3);margin-right:10px}
+.flag{margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--review-bg);color:var(--review);font-size:12.5px}
+.btn.sm{padding:4px 10px;font-size:12.5px}
+@media (max-width:1100px){.detail{grid-template-columns:minmax(0,1fr)!important}}
+@media (max-width:760px){.row{grid-template-columns:minmax(0,1fr) auto}.row .side{grid-column:1/-1;grid-row:2;text-align:left;display:flex;gap:12px;flex-wrap:wrap}}
 </style></head><body>
 <header class="top" id="top">
   <div class="brand"><img src="/assets/mesa-logo.png" alt="Mesa School of Business"><span>Job sourcing</span></div>
@@ -361,7 +389,7 @@ const usableQ=()=>byVerdict("qualified").filter(j=>!j.over_age);
 function statusChips(){
   const H=D.health,out=[];
   if(H.unfinished||H.not_published)out.push(h("button",{type:"button",class:"chip bad",title:"The last refresh stopped before the end. The jobs shown are from the refresh before it.",onclick:()=>go("health")},"Last refresh did not finish"));
-  else if(H.finished_at)out.push(h("button",{type:"button",class:"chip "+(H.stale?"warn":"ok"),title:H.stale?"Refresh before building or sending a batch, so no posting is past its 7-day limit.":"Results are recent",onclick:startRefresh},`Updated ${ago(H.finished_at)}`+(H.stale?" · Refresh":"")));
+  else if(H.finished_at&&H.stale)out.push(h("button",{type:"button",class:"chip "+(H.stale?"warn":"ok"),title:H.stale?"Refresh before building or sending a batch, so no posting is past its 7-day limit.":"Results are recent",onclick:startRefresh},`Updated ${ago(H.finished_at)}`+(H.stale?" · Refresh":"")));
   const bad=Object.entries(H.boards||{}).filter(([k,x])=>x&&["blocked","needs_login","error"].includes(x.status));
   if(bad.length)out.push(h("button",{type:"button",class:"chip warn",title:bad.map(([k,x])=>`${boardLabel(k)}: ${x.status==="needs_login"?"needs sign-in or set-up":x.status==="blocked"?"the site refused for now":"an error"}`).join("\n"),onclick:()=>go("health")},`${bad.map(([k])=>boardLabel(k)).join(", ")} not read`));
   return out}
@@ -372,7 +400,9 @@ async function decide(j,decision){
     await loadAll()}catch(e){toast(e.message)}}
 const prof=j=>j.company_profile||{};
 const topFounders=j=>(j.founders||{}).status==="found";
-const foundersTag=j=>topFounders(j)?h("span",{class:"tag fnd",title:(j.founders.evidence||"")+(j.founders.source?" — "+j.founders.source:"")},"Founders: "+j.founders.schools.slice(0,3).join(", ")):null;
+const foundersTag=j=>topFounders(j)?h("span",{class:"tag fnd",title:"Founders from "+j.founders.schools.join(", ")},"🎓 "+j.founders.schools.slice(0,3).join(" · ")):null;
+const dom=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch{return String(u||"")}};
+const stated=v=>v&&!/^(not (listed|stated|checked|found)|unknown)$/i.test(v);
 const boardLabel=k=>(D.rules.boards[k]||{}).label||k;
 const boardKeys=()=>Object.keys(D.rules.boards).sort((a,b)=>(D.rules.boards[a].priority??99)-(D.rules.boards[b].priority??99));
 const eduLabel=j=>(j.education||{}).label||"Not checked";
@@ -393,7 +423,7 @@ const FACETS=[
   {k:"edu",label:"Education asked",all:()=>["Master's/MBA required","Master's/MBA preferred","Not stated","Not checked"],of:j=>[eduLabel(j)]},
   {k:"stage",label:"Funding stage",all:()=>D.rules.funding_stages,of:j=>[stageOf(j)]},
   {k:"src",label:"Source board",all:boardKeys,of:j=>[j.source],name:boardLabel},
-  {k:"fnd",label:"Founders",all:()=>["From a top college","Not found yet"],of:j=>[topFounders(j)?"From a top college":"Not found yet"]},
+  {k:"fnd",label:"Founders",all:()=>["From a top college","No top-college founder","Not researched yet"],of:j=>[topFounders(j)?"From a top college":(j.founders||{}).status==="none_found"?"No top-college founder":"Not researched yet"]},
 ];
 const hay=j=>[j.title,j.company,j.role,prof(j).about,(j.notes||[]).join(" "),(j.locations||[]).join(" "),boardLabel(j.source),j.reject_reason].join(" ").toLowerCase();
 const matchesQ=j=>{const t=S.q.trim().toLowerCase();return !t||t.split(/\s+/).every(w=>hay(j).includes(w))};
@@ -427,7 +457,7 @@ function toggleRow(id){S.expanded.has(id)?S.expanded.delete(id):S.expanded.add(i
 function checkSummary(j){
   const unk=(j.checks||[]).filter(c=>c.status==="unknown");
   if(!unk.length)return null;
-  const e=h("span",{class:"tag unc"},"Could not confirm: "+unk.map(c=>(SHORT_CHECK[c.id]||c.id).toLowerCase()).join(", "));
+  const e=h("span",{class:"tag warn"},"⚠ Check "+unk.map(c=>(SHORT_CHECK[c.id]||c.id).toLowerCase()).join(", "));
   e.title=unk.map(c=>c.detail).filter(Boolean).join(" · ");return e}
 function checksList(j){
   return h("ul",{class:"checks"},D.rules.checks.map(c=>{const got=checkOf(j,c.id),s=got?got.status:"none";
@@ -435,56 +465,70 @@ function checksList(j){
       h("div",{class:"det"},got?(got.detail&&got.detail!=="ok"?got.detail:""):"Not run, because an earlier check already failed.")))}));
 }
 function detail(j){
-  const p=prof(j),e=j.education||{};
-  const fund=[];
-  if(p.funding_stage||p.latest_round||p.raised_usd){
-    fund.push(h("p",null,h("b",null,p.funding_stage||"Funded"),p.raised_usd?` · ${usd(p.raised_usd)} raised in total`:""));
-    if(p.latest_round&&p.latest_round!==p.funding_stage)fund.push(h("p",null,"Latest round: ",p.latest_round,p.latest_round_date?", "+p.latest_round_date:""));
-    if(p.investors)fund.push(h("p",null,"Investors: ",p.investors));
-    if(safeUrl(p.funding_url))fund.push(h("p",null,ext(p.funding_url,`Source: ${p.funding_source||"funding page"} ↗`)));
-  }else fund.push(h("p",{class:"muted"},"No funding round found in public sources (Wellfound, Tracxn, news). Often means bootstrapped or not announced."));
-  if(p.founded)fund.push(h("p",{class:"muted"},"Founded "+p.founded));
-  const about=[h("p",null,p.about_long||p.about||h("span",{class:"muted"},"No description found yet."))];
-  if(safeUrl(p.website))about.push(h("p",null,ext(p.website,"Company website ↗")));
-  const facts=[p.headcount_band?`${p.headcount_band} people${p.headcount_source?" (from "+p.headcount_source+")":""}`:"Headcount not found",p.founded?"Founded "+p.founded:"",p.industry||"",p.company_type||""].filter(Boolean);
-  about.push(h("p",{class:"muted"},facts.join(" · ")));
-  {const f=j.founders||{};
-   about.push(f.status==="found"?h("p",null,h("b",null,"Founders: "),f.schools.join(", "),f.evidence?h("span",{class:"muted"},` (“${f.evidence}”${f.source?", "+f.source:""})`):null,safeUrl(f.url)?[" ",ext(f.url,"source ↗")]:null)
-     :h("p",{class:"muted"},f.status==="none_found"?`Founders: no IIT / IIM / ISB / Ivy League or similar college found${f.source?" ("+f.source+")":""}.`
-        :"Founders: will be looked up in the next refresh."))}
-  const posting=[h("p",null,boardLabel(j.source)," · posted ",j.posted_at||"date not found",j.posted_precision==="relative"?" (date worked out from “x days ago”)":"",j.is_repost?" · repost"+(j.original_posted_at?", first posted "+j.original_posted_at:""):"")];
-  posting.push(h("p",null,"CTC: ",ctcOf(j)," · Work mode: ",modeOf(j)," · ",(j.locations||[]).join(", ")||"location not found"));
-  if(j.experience_text||j.years_min!=null)posting.push(h("p",null,"Experience asked: ",j.experience_text||`${j.years_min}+ years`));
-  posting.push(h("p",null,"Education asked: ",eduLabel(j),e.evidence?h("span",{class:"muted"},` (“${e.evidence}”)`):""));
-  if(j.applicants)posting.push(h("p",{class:"muted"},j.applicants));
-  return h("div",{class:"detail",id:"d-"+cssId(j.id)},
-    h("div",null,h("h5",null,"About the company"),about,h("h5",null,"The post"),posting),
-    h("div",null,h("h5",null,"Funding"),fund));
+  const p=prof(j),e=j.education||{},f=j.founders||{};
+  const dl=rows=>h("dl",{class:"dl"},rows.filter(r=>r&&r[1]!=null&&r[1]!=="").map(([k,v])=>[h("dt",null,k),h("dd",null,v)]));
+  // company
+  const company=h("section",null,h("h5",null,"Company"),
+    h("p",null,p.about_long||p.about||h("span",{class:"muted"},"No description found.")),
+    dl([["Website",safeUrl(p.website)?ext(p.website,dom(p.website)+" ↗"):null],["Founded",p.founded],["Headquarters",p.hq],
+        ["People",p.headcount_band?p.headcount_band+(p.headcount_source&&p.headcount_source.length<30?` (${p.headcount_source})`:""):null],
+        ["Sector",p.industry],["Part of",p.parent_company]]));
+  // funding + founders
+  const top=new Set((f.schools||[]).map(x=>x.toLowerCase()));
+  const isTop=c=>[...top].some(t=>c.toLowerCase().includes(t.split(" ")[0].toLowerCase())&&(t.split(" ").length===1||c.toLowerCase().includes(t.split(" ").slice(1).join(" ").toLowerCase().slice(0,4))));
+  const fl=p.founders_list||[];
+  const founders=fl.length?h("ul",{class:"fl"},fl.map(x=>h("li",null,h("b",null,x.name),x.role?h("span",{class:"r"}," · "+x.role):null,
+      (x.colleges||[]).length?h("span",{class:"c"},x.colleges.map((c,i)=>[i?", ":"",h("span",{class:isTop(c)?"tc":""},c)])):h("span",{class:"c muted"},"College not found"))))
+    :f.status==="found"?h("p",null,f.schools.join(", "),f.evidence?h("span",{class:"muted"},` — “${f.evidence}”`):null)
+    :h("p",{class:"muted"},f.status==="none_found"?"No founder from a top college found.":"Not researched yet.");
+  const money=h("section",null,h("h5",null,"Funding"),
+    p.funding_stage||p.latest_round||p.raised_usd?dl([["Stage",h("b",null,p.funding_stage||"Funded")],["Total raised",p.raised_usd?usd(p.raised_usd):null],
+      ["Latest round",p.latest_round?p.latest_round+(p.latest_round_date?" · "+p.latest_round_date:""):null],["Investors",p.investors],
+      ["Source",safeUrl(p.funding_url)?ext(p.funding_url,dom(p.funding_url)+" ↗"):null]])
+    :h("p",{class:"muted"},"No funding round found in public sources. Often means bootstrapped or not announced."),
+    h("h5",null,"Founders"),founders);
+  // the post
+  const unk=(j.checks||[]).filter(c=>c.status==="unknown"||c.status==="review");
+  const post=h("section",null,h("h5",null,"The post"),
+    dl([["Posted",[fmtDay(j.posted_at)||"date not found",j.age_days!=null?h("span",{class:"muted"}," · "+ageTxt(j.age_days)):null,j.posted_precision==="relative"?h("span",{class:"muted"}," (approx.)"):null]],
+        ["Board",boardLabel(j.source)],["Location",(j.locations||[]).join(", ")||null],["Work mode",stated(j.work_mode)?j.work_mode:null],
+        ["CTC",ctcOf(j)],["Experience",(j.experience_text||(j.years_min!=null?`${j.years_min}+ years`:"")).replace(/b1 years/,"1 year")||null],
+        ["Education",[eduLabel(j),e.evidence?h("span",{class:"muted"},` — “${e.evidence}”`):null]],
+        j.is_repost?["Repost",j.original_posted_at?"first posted "+fmtDay(j.original_posted_at):"yes"]:null]),
+    h("div",{style:"margin-top:10px"},ext(j.url,"Open the job post ↗",{class:"btn sm"})),
+    unk.length?h("div",{class:"flag"},h("b",null,"To double-check: "),unk.map(c=>c.detail||SHORT_CHECK[c.id]).join(" · ")):null);
+  const srcs=(p.research_sources||[]).filter(safeUrl);
+  return h("div",{class:"detail",id:"d-"+cssId(j.id)},company,money,post,
+    srcs.length?h("div",{class:"srcs"},"Researched from: ",srcs.map(u=>ext(u,dom(u)))):null);
 }
 const cssId=s=>String(s).replace(/[^A-Za-z0-9_-]/g,"_");
-function jobRow(j,kind){
-  const open=S.expanded.has(j.id),p=prof(j),loc=(j.locations||[]).join(", ")||"Not found",m=modeOf(j);
-  const reviews=(j.checks||[]).filter(c=>c.status==="review");
+function jobRow(j,kind,opt){
+  opt=opt||{};
+  const open=S.expanded.has(j.id),p=prof(j),loc=(j.locations||[]).join(", ")||"Location not found";
+  const needs=new Set(((D.rules.verdict||{}).unknown_needs_review)||["company"]);
+  const PLAIN={company:"We could not identify this company or confirm its size. It may be a recruiter.",education:"The job description could not be read, so the education asked is unchecked.",agency:"Could not rule out a recruiting agency."};
+  const reviews=(j.checks||[]).filter(c=>c.status==="review"||(c.status==="unknown"&&needs.has(c.id))).map(c=>c.status==="review"?c.detail:PLAIN[c.id]||c.detail);
+  const facts=[p.funding_stage,p.headcount_band?p.headcount_band+" people":null,p.founded?"est. "+p.founded:null].filter(Boolean).join(" · ");
+  const ctc=(j.ctc||{}).listed&&(j.ctc||{}).display?j.ctc.display:null,edu=eduLabel(j);
   const main=h("div",null,
-    h("h3",{class:"title"},ext(j.url,j.title||"(no title)")),
-    h("div",{class:"co"},logo(j),h("span",{class:"name"},j.company||"Company not named"),p.about?h("span",{class:"about",title:p.about},p.about):h("span",{class:"about muted"},"No company description found")),
-    h("div",{class:"tags"},h("span",{class:"tag role"},j.role||"Role not set"),j.level?h("span",{class:"tag"},j.level):null,h("span",{class:"tag src"},"Source: "+boardLabel(j.source)),foundersTag(j),
+    h("h3",{class:"title"},opt.rank?h("span",{class:"rank"},opt.rank+"."):null,ext(j.url,j.title||"(no title)")),
+    h("div",{class:"co"},logo(j),h("span",{class:"name"},safeUrl(p.website)?ext(p.website,j.company):j.company||"Company not named"),facts?h("span",{class:"facts2"},facts):null),
+    p.about?h("p",{class:"blurb",title:p.about},p.about):null,
+    h("div",{class:"tags"},foundersTag(j),h("span",{class:"tag role"},j.role||"Role not set"),j.level?h("span",{class:"tag"},j.level):null,
+      ctc?h("span",{class:"tag money"},ctc):null,stated(edu)?h("span",{class:"tag"},edu):null,stated(j.work_mode)?h("span",{class:"tag"},j.work_mode):null,
       j.is_repost?h("span",{class:"tag"},"Repost"):null,j.sent?h("span",{class:"tag sent",title:"Already in a batch that was sent"},"Already sent"):null,
       j.decision&&j.decision.decision==="keep"?h("span",{class:"tag"},"Kept by a person ",h("button",{type:"button",class:"linkbtn","data-fk":"undo:"+j.id,onclick:()=>decide(j,"clear")},"undo")):null,
       kind==="review"?null:checkSummary(j)),
-    kind==="review"?h("div",{class:"decide",role:"group","aria-label":"Decide on this job",style:"display:flex;gap:8px;align-items:center;margin:6px 0"},
-      h("button",{type:"button",class:"btn primary","data-fk":"keep:"+j.id,onclick:()=>decide(j,"keep")},"Keep"),
-      h("button",{type:"button",class:"btn","data-fk":"drop:"+j.id,onclick:()=>decide(j,"drop")},"Drop"),
-      h("span",{class:"hintline"},"Keep lets it into batches; Drop removes it for good.")):null,
-    kind==="review"?h("div",{class:"why"},reviews.length?reviews.map(c=>h("div",null,h("b",null,"Why a person needs to look: "),c.detail||"The rules call this one borderline.",h("span",{class:"whychk"},` (${SHORT_CHECK[c.id]||c.id})`))):h("div",null,"Marked for review; no reason was recorded.")):null,
-    (()=>{const unk=(j.checks||[]).filter(c=>c.status==="unknown").map(c=>c.detail),n=(j.notes||[]).filter(x=>!/^(CTC not listed|On Mesa list|Founders from)/i.test(x)&&!unk.some(d=>d&&(x.includes(d)||d.includes(x.replace(/^[^:]*:\s*/,"")))));
-      return n.length?h("div",{class:"notes"},h("b",null,"Notes: "),n.join("; ")):null})());
+    kind==="review"?h("div",{class:"why"},reviews.length?reviews.map(t=>h("div",null,h("b",null,"Why it needs a look: "),t||"The rules call this one borderline.")):h("div",null,"Marked for review; no reason was recorded.")):null,
+    kind==="review"?h("div",{class:"decide",role:"group","aria-label":"Decide on this job",style:"display:flex;gap:8px;align-items:center;margin:8px 0 0"},
+      h("button",{type:"button",class:"btn primary sm","data-fk":"keep:"+j.id,onclick:()=>decide(j,"keep")},"Keep"),
+      h("button",{type:"button",class:"btn sm","data-fk":"drop:"+j.id,onclick:()=>decide(j,"drop")},"Drop")):null);
+  const side=h("div",{class:"side"},h("div",{class:"city"},loc),
+    h("div",{class:"when"},h("b",null,fmtDay(j.posted_at)||"Date not found"),j.age_days!=null?" · "+ageTxt(j.age_days):""),
+    h("div",{class:"muted"},"via "+boardLabel(j.source)));
   const row=h("article",{class:"row"+(open?" open":""),"data-id":j.id,onclick:e=>{if(e.target.closest("a,button,input,.detail"))return;if(String(getSelection()))return;toggleRow(j.id)}},
-    main,
-    h("div",{class:"facts f1"},fact("Where · work mode",[loc,loc===m?null:h("span",{class:"muted"}," · "+m)]),fact("Posted",[fmtDay(j.posted_at)||"Not found",j.age_days!=null?h("span",{class:"muted"}," · "+ageTxt(j.age_days)):null])),
-    h("div",{class:"facts f2"},fact("CTC",ctcOf(j),nf(ctcOf(j))),fact("Education asked",eduLabel(j),nf(eduLabel(j)))),
-    h("div",{class:"facts f3"},fact("Headcount",bandOf(j),nf(bandOf(j))),fact("Funding",stageOf(j),nf(stageOf(j)))),
-    h("div",{class:"act"},star(j),h("button",{type:"button",class:"ib exp","aria-expanded":String(open),"aria-controls":"d-"+cssId(j.id),"aria-label":(open?"Hide details: ":"Show details: ")+j.title+" at "+j.company,title:open?"Hide details":"Show company and funding details","data-fk":"exp:"+j.id,onclick:()=>toggleRow(j.id)},h("span",{"aria-hidden":"true"},"▾"))),
+    main,side,
+    h("div",{class:"act"},opt.takeOut||null,star(j),h("button",{type:"button",class:"ib exp","aria-expanded":String(open),"aria-controls":"d-"+cssId(j.id),"aria-label":(open?"Hide details: ":"Show details: ")+j.title+" at "+j.company,title:open?"Hide details":"Company, funding, founders and the post","data-fk":"exp:"+j.id,onclick:()=>toggleRow(j.id)},h("span",{"aria-hidden":"true"},"▾"))),
     open?detail(j):null);
   return row;
 }
@@ -497,7 +541,7 @@ const problemNote=()=>D.problem?h("div",{class:"note fail"},h("span",{class:"ico
 /* ================= view: all qualified jobs ================= */
 function rail(){
   const Q=usableQ(),cnt=(k,pred)=>Q.filter(j=>passes(j,k)&&pred(j)).length;
-  S.railOpenGrp=S.railOpenGrp||new Set(["role","city","within"]);S.railMore=S.railMore||new Set();
+  S.railOpenGrp=S.railOpenGrp||new Set(["role","fnd","city","within"]);S.railMore=S.railMore||new Set();
   const box=(fk,label,n,checked,on)=>h("label",{class:"opt"},h("input",{type:"checkbox",checked,"data-fk":fk,onchange:on}),h("span",null,label),h("span",{class:"n num"},n));
   const grp=(key,label,active,body)=>{const d=h("details",{class:"grp",open:(S.railOpenGrp.has(key)||!!active)||null},
       h("summary",{"data-fk":"g:"+key},label,active?h("span",{class:"on"},active):null),h("div",{class:"opts"},body));
@@ -555,7 +599,7 @@ function viewQualified(){
     staleNote(),problemNote(),
     old?h("p",{class:"hintline"},`${plural(old,"job")} hidden because ${old===1?"it is":"they are"} now older than ${(D.rules.post_age||{}).max_days||7} days.`):null,
     h("div",{class:"wrap"},rail(),h("div",null,
-      h("div",{class:"toolbar"},quick,h("span",{class:"grow"}),
+      h("div",{class:"toolbar"},h("span",{class:"grow"}),
         h("button",{type:"button",class:"btn filtertoggle","aria-expanded":String(S.railOpen),"aria-controls":"rail","data-fk":"ft",onclick:()=>{S.railOpen=!S.railOpen;render()}},S.railOpen?"Hide filters":"Filters"),
         sort,
         h("button",{type:"button",class:"btn","data-fk":"x-gs",disabled:!js.length,title:"Copies the jobs on screen and opens a blank Google Sheet to paste into",onclick:()=>exportView("sheets")},"Open in Google Sheets"),
@@ -741,7 +785,11 @@ function viewBatch(){
     shipped?null:h("button",{type:"button",class:"btn","data-fk":"ship",disabled:!n||!!S.busy||!(b.can?b.can.ship:true),title:b.can&&!b.can.ship&&n?"Only today's batch can be marked as sent":null,onclick:shipBatch},S.busy==="ship"?"Marking…":"Mark as sent"),
     shipped&&b.can&&b.can.unship?h("button",{type:"button",class:"btn","data-fk":"unship",disabled:!!S.busy,onclick:unshipBatch},"Undo sent"):null,
     h("span",{class:"grow"}),batchDay(b)===today||!todays.length?[checkOpt,buildBtn(false)]:null));
-  out.push(n?sheetTable(b):h("div",{class:"panel empty"},h("h3",null,"This batch has no openings"),h("p",null,b.shortfall_reason||"Nothing qualified.")));
+  const canRm=!!(b.can&&b.can.replace)&&!S.busy;
+  out.push(n?h("div",{class:"panel list"+(S.dens==="compact"?" compact":"")},(b.jobs||[]).map((j,i)=>jobRow(j,"batch",{rank:i+1,
+      takeOut:canRm?h("button",{type:"button",class:"linkbtn","data-fk":"rm:"+j.id,title:"Take this one out and put the next best opening in its place","aria-label":`Take out ${j.title} at ${j.company} and replace it`,onclick:()=>removeRow({id:j.id,title:j.title,company:j.company})},"Take out"):null})))
+    :h("div",{class:"panel empty"},h("h3",null,"This batch has no openings"),h("p",null,b.shortfall_reason||"Nothing qualified.")));
+  if(n)out.push(h("details",{class:"more"},h("summary",null,`Preview the sheet (${(b.columns||D.rules.output_columns||[]).length} columns, as it will be pasted)`),sheetTable(b)));
   out.push(h("details",{class:"more"},h("summary",null,"Batch details"),h("section",{class:"panel card","aria-label":"Batch details"},
     h("div",{class:"kv"},h("span",null,"Built ",h("b",null,fmtWhen(b.created_at))),
       lc?h("span",null,lc.ran?["Links: ",h("b",null,`${lc.checked??0} opened and checked`),(lc.dead||[]).length?`, ${plural(lc.dead.length,"dead link")} replaced`:"",(lc.unverified||[]).length?`, ${lc.unverified.length} could not be checked`:""]:["Links: ",h("b",null,"not checked")]):null,
