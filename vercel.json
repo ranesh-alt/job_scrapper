@@ -1,7 +1,7 @@
 {
   "buildCommand": "",
   "outputDirectory": "public",
-  "rewrites": [{ "source": "/((?!robots\.txt$).*)", "destination": "/api/index" }],
+  "rewrites": [{ "source": "/((?!robots\\.txt$).*)", "destination": "/api/index" }],
   "functions": {
     "api/index.py": {
       "maxDuration": 60,
