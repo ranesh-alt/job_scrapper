@@ -573,7 +573,8 @@ def _run_pipeline(pipeline):
 
 def start_refresh():
     if os.environ.get("MESA_DISABLE_REFRESH"):
-        raise ApiError(503, "Refresh is switched off on this test copy of the dashboard.", "refresh_off")
+        raise ApiError(503, "The online dashboard cannot read the job boards itself. The office computer reads them every 6 hours and the results appear here automatically." if os.environ.get("MESA_HOSTED")
+                       else "Refresh is switched off on this test copy of the dashboard.", "refresh_off")
     pipeline = _module("mesa.pipeline")
     if not _refresh_lock.acquire(blocking=False):
         raise ApiError(409, "A refresh is already running. Wait for it to finish.")

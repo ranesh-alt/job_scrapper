@@ -310,6 +310,7 @@ dialog .dbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
 "use strict";
 /* ================= helpers ================= */
 const $=(s,r=document)=>r.querySelector(s);
+const HOSTED=!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 const LS={get:(k,d)=>{try{const v=JSON.parse(localStorage.getItem("mesa."+k));return v??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem("mesa."+k,JSON.stringify(v))}catch{}}};
 /* Only http(s) links are ever put in an href/src, so a job post cannot smuggle in a javascript: link. */
 const safeUrl=u=>{try{const x=new URL(String(u));return x.protocol==="https:"||x.protocol==="http:"?x.href:null}catch{return null}};
@@ -389,7 +390,7 @@ const usableQ=()=>byVerdict("qualified").filter(j=>!j.over_age);
 function statusChips(){
   const H=D.health,out=[];
   if(H.unfinished||H.not_published)out.push(h("button",{type:"button",class:"chip bad",title:"The last refresh stopped before the end. The jobs shown are from the refresh before it.",onclick:()=>go("health")},"Last refresh did not finish"));
-  else if(H.finished_at&&H.stale)out.push(h("button",{type:"button",class:"chip "+(H.stale?"warn":"ok"),title:H.stale?"Refresh before building or sending a batch, so no posting is past its 7-day limit.":"Results are recent",onclick:startRefresh},`Updated ${ago(H.finished_at)}`+(H.stale?" · Refresh":"")));
+  else if(H.finished_at&&H.stale)out.push(h("button",{type:"button",class:"chip "+(H.stale?"warn":"ok"),title:H.stale?"Refresh before building or sending a batch, so no posting is past its 7-day limit.":"Results are recent",onclick:HOSTED?()=>go("health"):startRefresh},`Updated ${ago(H.finished_at)}`+(H.stale&&!HOSTED?" · Refresh":"")));
   const bad=Object.entries(H.boards||{}).filter(([k,x])=>x&&["blocked","needs_login","error"].includes(x.status));
   if(bad.length)out.push(h("button",{type:"button",class:"chip warn",title:bad.map(([k,x])=>`${boardLabel(k)}: ${x.status==="needs_login"?"needs sign-in or set-up":x.status==="blocked"?"the site refused for now":"an error"}`).join("\n"),onclick:()=>go("health")},`${bad.map(([k])=>boardLabel(k)).join(", ")} not read`));
   return out}
@@ -534,7 +535,7 @@ function jobRow(j,kind,opt){
 }
 function emptyFirstRun(){
   return h("div",{class:"panel empty"},h("h3",null,"No jobs yet"),h("p",null,"The job boards have not been read on this computer yet. Click Refresh now to run the first read. It takes a while; you can leave this page open and the jobs will appear when it finishes."),
-    h("button",{type:"button",class:"btn primary",onclick:startRefresh},"Refresh now"));
+    h("button",{type:"button",class:"btn primary",hidden:HOSTED,onclick:startRefresh},"Refresh now"));
 }
 const problemNote=()=>D.problem?h("div",{class:"note fail"},h("span",{class:"ico","aria-hidden":"true"},"✕"),h("span",null,D.problem)):null;
 
@@ -670,7 +671,7 @@ function refreshCard(){
     if(s.error)kids.push(h("div",{class:"note fail"},h("span",{class:"ico","aria-hidden":"true"},"✕"),h("span",null,h("b",null,"The last refresh did not finish. "),s.error)));
     kids.push(h("p",{style:"margin-bottom:12px"},H.finished_at?["The last run finished ",h("b",null,fmtWhen(H.finished_at))," (",ago(H.finished_at),")."]:"The job boards have not been read yet."));
   }
-  kids.push(h("button",{type:"button",class:"btn primary","data-fk":"refresh2",disabled:!!s.running,onclick:startRefresh},s.running?"Refresh in progress…":"Refresh now"));
+  kids.push(h("button",{type:"button",class:"btn primary","data-fk":"refresh2",hidden:HOSTED,disabled:!!s.running,onclick:startRefresh},s.running?"Refresh in progress…":"Refresh now"));
   kids.push(h("p",{class:"hintline"},(every?`A refresh also runs by itself every ${every} hours. `:"")+"A refresh reads every board slowly, on purpose, so it can take a long time. You can keep using the page meanwhile."));
   return h("section",{class:"panel card","aria-label":"Refresh"},kids);
 }
@@ -913,6 +914,7 @@ async function startRefresh(){
 $("#q").addEventListener("input",e=>{S.q=e.target.value;S.limit=150;if(S.tab==="batch"||S.tab==="health"){S.tab="qualified";history.replaceState(null,"","#qualified")}if(S.tab==="rejected"&&S.q.trim())D.rules.checks.forEach(c=>S.groups.add(c.id));render()});
 $("#q").addEventListener("keydown",e=>{if(e.key==="Escape"){e.target.value="";S.q="";render();e.target.blur()}});
 $("#go").addEventListener("click",startRefresh);
+if(HOSTED){$("#go").hidden=true;const lo=h("a",{class:"btn",href:"/logout"},"Sign out");$("#go").after(lo)}
 $("#theme").addEventListener("click",()=>{S.theme=S.theme==="light"?"dark":"light";document.documentElement.dataset.theme=S.theme;LS.set("theme",S.theme)});
 document.querySelectorAll("#dens button").forEach(b=>b.addEventListener("click",()=>{S.dens=b.dataset.d;LS.set("dens",S.dens);render()}));
 document.addEventListener("keydown",e=>{if(e.key==="/"&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)&&!$("#dlg").open){e.preventDefault();$("#q").focus();$("#q").select()}});

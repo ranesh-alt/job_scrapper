@@ -1,0 +1,15 @@
+data/
+cache/
+profiles/
+tests/
+legacy/
+legacy_logs/
+logs/
+docs/
+*.log
+.env
+__pycache__/
+*.pyc
+backfill*.log
+*.xlsx
+*.csv

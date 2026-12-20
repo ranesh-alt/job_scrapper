@@ -6,5 +6,5 @@ set PY="C:\Users\Admin\AppData\Local\hermes\tools\python-3.14.9+20261021-win32-x
 if not exist %PY% set PY=python
 if not exist logs mkdir logs
 echo ===== %date% %time% ===== >> logs\scheduled.log
-%PY% -u -m mesa.pipeline >> logs\scheduled.log 2>&1
+%PY% -u -m mesa.scheduled >> logs\scheduled.log 2>&1
 echo exit code %errorlevel% >> logs\scheduled.log

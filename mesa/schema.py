@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RULES_FILE = ROOT / "rules.json"
-CACHE = ROOT / "cache"                                           # lookups that are slow or rate-limited; safe to keep between runs
+CACHE = Path(os.environ.get("MESA_CACHE_DIR") or ROOT / "cache")                                          # lookups that are slow or rate-limited; safe to keep between runs
 DATA = Path(os.environ.get("MESA_DATA_DIR") or ROOT / "data")    # published results; tests point this at a temp folder
 FIXTURES = ROOT / "tests" / "fixtures"
 
