@@ -77,6 +77,12 @@ h1,h2,h3,h4,p{margin:0}
 .head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:4px}
 .head h1{font:600 21px var(--display);letter-spacing:-.015em}
 .sub{color:var(--ink2);font-size:13px;margin-bottom:16px;max-width:1100px}
+.strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;padding:4px 10px;border-radius:999px;background:var(--chip);color:var(--ink2);border:1px solid transparent;white-space:nowrap}
+.chip.ok{background:var(--pass-bg);color:var(--pass)}.chip.warn{background:var(--review-bg);color:var(--review)}.chip.bad{background:var(--fail-bg);color:var(--fail)}
+button.chip{cursor:pointer;font-family:inherit}button.chip:hover{border-color:currentColor}
+.shortwhy{font-size:12.5px;color:var(--ink3);margin:-6px 0 12px}
+details.more{margin-top:18px}details.more>summary{cursor:pointer;font-size:13px;color:var(--ink2);padding:6px 0}
 .sub b{color:var(--ink);font-weight:600}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
 .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
@@ -334,7 +340,7 @@ function confirmBox({title,body,ok,danger}){
 }
 
 /* ================= state ================= */
-const TABS=[["batch","Today's batch"],["qualified","All qualified jobs"],["review","Review queue"],["rejected","Rejected"],["health","Run health"]];
+const TABS=[["batch","Today's batch"],["qualified","All qualified jobs"],["review","Review queue"],["rejected","Rejected"],["health","Status"]];
 const MODES=["Remote","Hybrid","On-site","Not stated"],LEVELS=["Junior","Mid","Senior"];
 const WITHIN=[["all","Any time"],["1","Today or yesterday"],["3","3 days"],["7","7 days"]];
 const STATUS_WORD={pass:"Passed",fail:"Failed",unknown:"Could not check",review:"Needs a look",none:"Not run"};
@@ -352,10 +358,14 @@ document.documentElement.dataset.theme=S.theme;
 const byVerdict=v=>D.jobs.filter(j=>j.verdict===v);
 const isSent=b=>/^ship/.test((b&&b.status)||"");
 const usableQ=()=>byVerdict("qualified").filter(j=>!j.over_age);
-function staleNote(){const H=D.health;
-  if(H.unfinished||H.not_published)return h("div",{class:"note fail",role:"alert"},h("span",{class:"ico","aria-hidden":"true"},"✕"),h("span",null,h("b",null,"The last refresh did not finish. "),"The jobs below are from the refresh before it. If this keeps happening, tell the administrator."));
-  if(H.stale)return h("div",{class:"note review",role:"status"},h("span",{class:"ico","aria-hidden":"true"},"!"),h("span",null,h("b",null,"These results are old. "),`The last refresh finished ${ago(H.finished_at)}. Refresh before building or sending a batch, so no posting is past its ${(D.rules.post_age||{}).max_days||7}-day limit.`));
-  return null}
+function statusChips(){
+  const H=D.health,out=[];
+  if(H.unfinished||H.not_published)out.push(h("button",{type:"button",class:"chip bad",title:"The last refresh stopped before the end. The jobs shown are from the refresh before it.",onclick:()=>go("health")},"Last refresh did not finish"));
+  else if(H.finished_at)out.push(h("button",{type:"button",class:"chip "+(H.stale?"warn":"ok"),title:H.stale?"Refresh before building or sending a batch, so no posting is past its 7-day limit.":"Results are recent",onclick:startRefresh},`Updated ${ago(H.finished_at)}`+(H.stale?" · Refresh":"")));
+  const bad=Object.entries(H.boards||{}).filter(([k,x])=>x&&["blocked","needs_login","error"].includes(x.status));
+  if(bad.length)out.push(h("button",{type:"button",class:"chip warn",title:bad.map(([k,x])=>`${boardLabel(k)}: ${x.status==="needs_login"?"needs sign-in or set-up":x.status==="blocked"?"the site refused for now":"an error"}`).join("\n"),onclick:()=>go("health")},`${bad.map(([k])=>boardLabel(k)).join(", ")} not read`));
+  return out}
+function staleNote(){const c=statusChips();return c.length?h("div",{class:"strip"},c):null}
 async function decide(j,decision){
   try{await post("/api/decision",{job_id:j.id,decision});
     toast(decision==="keep"?"Kept. It now counts as a qualified job and can go into a batch.":decision==="drop"?"Dropped. It will not be offered again.":"Your decision was undone.");
@@ -541,7 +551,6 @@ function viewQualified(){
     :h("div",{class:"panel empty"},h("h3",null,"No jobs match these filters"),h("p",null,"Try removing a filter or clearing the search box."),h("button",{type:"button",class:"btn",onclick:clearFilters},"Clear all filters"));
   return[
     head("All qualified jobs",h("span",{class:"muted num",id:"showing","aria-live":"polite"},js.length===Q.length?plural(Q.length,"job"):`Showing ${js.length} of ${Q.length}`)),
-    h("p",{class:"sub"},"Live openings that meet Mesa's standard. CTC is shown only as the employer listed it. Anything we could not confirm is flagged on the job. Jobs already sent in a batch are marked and left out of downloads."),
     staleNote(),problemNote(),
     old?h("p",{class:"hintline"},`${plural(old,"job")} hidden because ${old===1?"it is":"they are"} now older than ${(D.rules.post_age||{}).max_days||7} days.`):null,
     h("div",{class:"wrap"},rail(),h("div",null,
@@ -572,7 +581,6 @@ function viewReview(){
   const all=byVerdict("review"),js=all.filter(matchesQ).sort(cmpNew);
   if(!D.jobs.length)return[head("Review queue"),problemNote(),emptyFirstRun()];
   return[head("Review queue",h("span",{class:"muted num"},js.length===all.length?plural(all.length,"job"):`Showing ${js.length} of ${all.length}`)),
-    h("p",{class:"sub"},"These jobs are borderline, so a person has to decide. Each one says what to look at. Press Keep to let it into batches, or Drop to remove it. Nothing here goes into a batch until someone keeps it."),
     problemNote(),
     !all.length?h("div",{class:"panel empty"},h("h3",null,"Nothing needs a look"),h("p",null,"No job from the last run was borderline."))
     :!js.length?h("div",{class:"panel empty"},h("h3",null,"No job in the review queue matches the search"),h("button",{type:"button",class:"btn",onclick:clearFilters},"Clear the search"))
@@ -587,7 +595,6 @@ function viewRejected(){
   const groups=[...D.rules.checks.map(c=>[c.id,c.label]),["other","Rejected, but no failed check was recorded"]].map(([id,label])=>({id,label,jobs:all.filter(j=>failedCheck(j)===id)})).filter(g=>g.id!=="other"||g.jobs.length);
   const max=Math.max(1,...groups.map(g=>g.jobs.length)),searching=!!S.q.trim();
   return[head("Rejected",h("span",{class:"muted num"},plural(all.length,"job")+" in total")),
-    h("p",{class:"sub"},"Each job is counted once, under the first check it failed. The checks run in this order and stop at the first one a job fails. Open a line to see the jobs and the exact reason."),
     problemNote(),
     !all.length?h("div",{class:"panel empty"},h("h3",null,"Nothing was rejected"),h("p",null,"No job from the last run failed a check.")):
     h("div",{class:"panel"+(S.dens==="compact"?" compact":"")},groups.map((g,i)=>{
@@ -648,7 +655,15 @@ function viewHealth(){
         h("td",null,!b?"–":stats.logged_in?"Yes":"No"));
     })))));
   return[head("Run health"),
-    h("p",{class:"sub"},"What each job board gave us in the last run, and how the posts narrowed down to qualified jobs. A board that is blocked or needs sign-in says so here; it never quietly returns less."),staleNote(),
+    staleNote(),
+    h("details",{class:"more",style:"margin:0 0 14px"},h("summary",null,"How this works"),h("div",{class:"panel card"},h("ul",{style:"margin:0;padding-left:18px;line-height:1.7"},
+      h("li",null,`One batch a day: ${D.rules.batch.size||20} openings from at least ${D.rules.batch.min_boards||4} job boards, newest first, in the sheet's ${(D.rules.output_columns||[]).length||14} columns. If fewer qualify, the batch says so; it is never padded.`),
+      h("li",null,"Startups with founders from top colleges (IIT, IIM, ISB, Harvard, Stanford, the Ivy League and similar) are picked first."),
+      h("li",null,"All qualified jobs: live openings that meet Mesa's standard. CTC is shown only as the employer listed it; anything we could not confirm is flagged on the job. Jobs already sent are marked and left out of downloads."),
+      h("li",null,"Review queue: borderline jobs. Keep lets one into batches, Drop removes it for good."),
+      h("li",null,"Rejected: each job is counted once, under the first rule it failed."),
+      h("li",null,"Open in Google Sheets copies the batch and opens a blank sheet: click cell A1 and press Ctrl+V. Mark as sent once you have sent it on; those openings never come back. Take out a row to replace it with the next best opening."),
+      h("li",null,`The job boards are read every ${(D.rules.schedule||{}).scrape_every_hours||6} hours, slowly on purpose, so no site blocks us. A board that refused or needs sign-in is listed below.`)))),
     h("div",{class:"cols"},refreshCard(),h("section",{class:"panel card","aria-label":"From posts found to qualified jobs"},h("h2",null,"From posts found to qualified jobs"),funnel)),
     (H.errors||[]).length?h("div",{class:"note fail"},h("span",{class:"ico","aria-hidden":"true"},"✕"),h("div",null,h("b",null,"Problems reported by the last run"),h("ul",{style:"margin:4px 0 0;padding-left:18px"},H.errors.slice(0,20).map(e=>h("li",null,typeof e==="string"?e:JSON.stringify(e)))))):null,
     table];
@@ -689,11 +704,7 @@ function viewBatch(){
   const selector=list.length&&!D.batchUnavailable?(()=>{const s=h("select",{class:"sel","aria-label":"Choose a batch","data-fk":"bsel",onchange:e=>pickBatch(e.target.value)},
       !S.batchId?h("option",{value:""},"Earlier batches…"):null,list.map(x=>h("option",{value:x.batch_id},batchName(x))));s.value=S.batchId||"";return s})():null;
   out.push(head(b&&batchDay(b)!==today?"Earlier batch":"Today's batch",b?h("span",{class:"st "+(isSent(b)?"pass":"notrun"),style:"padding-left:9px"},isSent(b)?"Sent":"Draft, not sent yet"):null,h("span",{style:"flex:1"}),selector));
-  out.push(h("p",{class:"sub"},`One batch a day: ${D.rules.batch.size||20} qualified openings from at least ${D.rules.batch.min_boards||4} boards, in the sheet's ${D.rules.output_columns.length||14} columns, newest first. If fewer qualify, the batch says so; it is never padded.`));
   if(D.batchUnavailable){out.push(h("div",{class:"panel empty",id:"batch-unavailable"},h("h3",null,"Batches are not available yet"),h("p",null,"The part of the tool that builds batches is not installed on this computer yet. The other tabs work as usual."),h("p",{class:"muted",style:"font-size:12.5px"},D.batchErr)));return out}
-  out.push(staleNote());
-  {const bad=Object.entries(D.health.boards||{}).filter(([k,x])=>x&&(x.status==="blocked"||x.status==="needs_login"||x.status==="error"));
-   if(bad.length)out.push(h("p",{class:"hintline"},"Not read in the last refresh: ",bad.map(([k,x])=>`${boardLabel(k)} (${x.status==="needs_login"?"needs sign-in":x.status==="blocked"?"the site refused for now":"an error"})`).join(", "),". ",h("button",{type:"button",class:"linkbtn",onclick:()=>go("health")},"Details")))}
   if(D.batchErr)out.push(h("div",{class:"note fail",role:"alert"},h("span",{class:"ico","aria-hidden":"true"},"✕"),h("span",null,D.batchErr)));
   const nQ=byVerdict("qualified").length,building=S.busy==="build";
   const canCheck=!D.fixture,check=S.linkCheck??canCheck;
@@ -702,6 +713,7 @@ function viewBatch(){
   const buildBtn=primary=>h("button",{type:"button",class:"btn"+(primary?" primary":""),"data-fk":"build",disabled:!!S.busy||!nQ,title:nQ?null:"There are no qualified jobs to build a batch from yet",onclick:buildBatch},buildLabel);
   const checkOpt=h("label",{class:"check-opt",title:canCheck?"Opens every link once to make sure the post is still up. Adds about a minute.":"Switched off for sample data: the sample links are not real posts."},
     h("input",{type:"checkbox",checked:check&&canCheck,disabled:!canCheck||!!S.busy,"data-fk":"linkcheck",onchange:e=>{S.linkCheck=e.target.checked}}),canCheck?"Check that every link still opens (slower)":"Link check is off for sample data");
+  if(!b){const c=statusChips();if(c.length)out.push(h("div",{class:"strip"},c))}
   if(D.batches===null&&!D.batchErr){out.push(h("div",{class:"panel"},h("div",{class:"skel"}),h("div",{class:"skel"})));return out}
   if(!b){
     out.push(h("div",{class:"panel empty",id:"batch-empty"},h("h3",null,S.busy==="load"?"Loading the batch…":"No batch has been built today"),
@@ -712,13 +724,13 @@ function viewBatch(){
   }
   const n=b.count??(b.jobs||[]).length,size=b.size||D.rules.batch.size||20,nb=Object.keys(b.boards||{}).filter(k=>b.boards[k]).length,shipped=isSent(b),unc=b.unconfirmed||0;
   const uncTxt=unc?` ${plural(unc,"row")} could not be fully confirmed (marked in the table).`:"";
-  out.push(b.complete
-    ?h("div",{class:"note pass",id:"batch-banner"},h("span",{class:"ico","aria-hidden":"true"},"✓"),h("span",null,h("b",null,`Complete: ${n} of ${size} openings from ${plural(nb,"board")}.`),shipped?` Sent ${fmtWhen(b.shipped_at)}.`:" Ready to send.",uncTxt))
-    :h("div",{class:"note review",id:"batch-banner"},h("span",{class:"ico","aria-hidden":"true"},"!"),h("span",null,h("b",null,`Not complete: ${n} of ${size} openings. `),b.shortfall_reason||"No reason was given.",shipped?` Sent as it is, ${fmtWhen(b.shipped_at)}.`:"",uncTxt)));
   const lc=b.link_check;
-  out.push(h("div",{class:"kv"},h("span",null,"Built ",h("b",null,fmtWhen(b.created_at))),
-    lc?h("span",null,lc.ran?["Links: ",h("b",null,`${lc.checked??0} opened and checked`),(lc.dead||[]).length?`, ${plural(lc.dead.length,"dead link")} removed and replaced`:"",(lc.unverified||[]).length?`, ${lc.unverified.length} could not be checked`:""]:["Links: ",h("b",null,"not checked"),lc.reason&&lc.requested?` (${lc.reason})`:""]):null,
-    b.totals?h("span",null,h("b",null,b.totals.available??"–")," qualified openings were available",b.totals.already_shipped?`, ${b.totals.already_shipped} left out because they were sent before`:""):null));
+  out.push(h("div",{class:"strip",id:"batch-banner"},
+    h("span",{class:"chip "+(b.complete?"ok":"warn"),title:b.shortfall_reason||""},`${n} / ${size} openings · ${plural(nb,"board")}`),
+    shipped?h("span",{class:"chip ok"},`Sent ${fmtWhen(b.shipped_at)}`):null,
+    unc?h("span",{class:"chip",title:"Rows marked 'Could not confirm' in the table"},`${unc} to double-check`):null,
+    statusChips()));
+  if(!b.complete&&b.shortfall_reason)out.push(h("p",{class:"shortwhy"},b.shortfall_reason));
   if(lc&&(lc.dead||[]).length)out.push(h("div",{class:"note review"},h("span",{class:"ico","aria-hidden":"true"},"!"),h("span",null,h("b",null,"Left out because the link no longer opens: "),lc.dead.map(d=>`${d.title} at ${d.company}`).join("; "))));
   const idq=encodeURIComponent(b.batch_id);
   out.push(h("div",{class:"toolbar",role:"group","aria-label":"Batch actions"},
@@ -728,9 +740,12 @@ function viewBatch(){
     shipped?null:h("button",{type:"button",class:"btn","data-fk":"ship",disabled:!n||!!S.busy||!(b.can?b.can.ship:true),title:b.can&&!b.can.ship&&n?"Only today's batch can be marked as sent":null,onclick:shipBatch},S.busy==="ship"?"Marking…":"Mark as sent"),
     shipped&&b.can&&b.can.unship?h("button",{type:"button",class:"btn","data-fk":"unship",disabled:!!S.busy,onclick:unshipBatch},"Undo sent"):null,
     h("span",{class:"grow"}),batchDay(b)===today||!todays.length?[checkOpt,buildBtn(false)]:null));
-  out.push(h("p",{class:"hintline",style:"margin:-4px 0 14px"},"Open in Google Sheets copies the table and opens a blank sheet: click cell A1 and press Ctrl+V.",shipped?"":" Mark as sent once you have sent the batch on; those openings will not appear in future batches. Take out a row to replace it with the next best opening."));
   out.push(n?sheetTable(b):h("div",{class:"panel empty"},h("h3",null,"This batch has no openings"),h("p",null,b.shortfall_reason||"Nothing qualified.")));
-  out.push(h("section",{class:"panel card",style:"margin-top:18px","aria-label":"Board mix"},h("h2",null,"Board mix"),boardMix(b)));
+  out.push(h("details",{class:"more"},h("summary",null,"Batch details"),h("section",{class:"panel card","aria-label":"Batch details"},
+    h("div",{class:"kv"},h("span",null,"Built ",h("b",null,fmtWhen(b.created_at))),
+      lc?h("span",null,lc.ran?["Links: ",h("b",null,`${lc.checked??0} opened and checked`),(lc.dead||[]).length?`, ${plural(lc.dead.length,"dead link")} replaced`:"",(lc.unverified||[]).length?`, ${lc.unverified.length} could not be checked`:""]:["Links: ",h("b",null,"not checked")]):null,
+      b.totals?h("span",null,h("b",null,b.totals.available??"–")," openings were available",b.totals.already_shipped?`, ${b.totals.already_shipped} left out because they were sent before`:""):null),
+    h("h2",null,"Board mix"),boardMix(b))));
   return out;
 }
 async function loadBatches(keep){
