@@ -18,6 +18,16 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "Mesa"
     sys_version = ""
+    timeout = 15      # seconds a connection may sit silent (socket timeout): a request that promises a body and never sends it cannot hold a thread
+
+    def _send(self, r, method="GET"):
+        self.send_response(r.status)
+        for k, v in r.headers.items():
+            self.send_header(k, v)
+        self.send_header("Content-Length", str(len(r.body)))
+        self.end_headers()
+        if method != "HEAD":
+            self.wfile.write(r.body)
 
     def _reply(self, method):
         try:
@@ -27,7 +37,17 @@ class Handler(BaseHTTPRequestHandler):
         if n > api.MAX_BODY:
             body, self.close_connection = b"x" * (api.MAX_BODY + 1), True      # do not read it; handle() answers 413
         else:
-            body = self.rfile.read(n) if n > 0 else b""
+            try:
+                body = self.rfile.read(n) if n > 0 else b""
+            except (TimeoutError, OSError):
+                body = None
+            if body is None or len(body) < max(n, 0):      # the body never arrived in full: answer and drop the connection
+                self.close_connection = True
+                try:
+                    self._send(api._error(408, "The request was not received in full. Try again."), method)
+                except OSError:
+                    pass
+                return
         r = api.handle(method, self.path, dict(self.headers.items()), body)
         self.send_response(r.status)
         for k, v in r.headers.items():
