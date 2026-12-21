@@ -467,8 +467,6 @@ function statusChips(){
   const H=D.health,out=[];
   if(H.unfinished||H.not_published)out.push(h("button",{type:"button",class:"chip bad",title:"The last refresh stopped before the end. The jobs shown are from the refresh before it.",onclick:()=>go("health")},"Last refresh did not finish"));
   else if(H.finished_at&&H.stale)out.push(h("button",{type:"button",class:"chip "+(H.stale?"warn":"ok"),title:H.stale?"Refresh before building or sending a batch, so no posting is past its 7-day limit.":"Results are recent",onclick:HOSTED?()=>go("health"):startRefresh},`Updated ${ago(H.finished_at)}`+(H.stale&&!HOSTED?" · Refresh":"")));
-  const bad=Object.entries(H.boards||{}).filter(([k,x])=>x&&["blocked","needs_login","error"].includes(x.status));
-  if(bad.length)out.push(h("button",{type:"button",class:"chip warn",title:bad.map(([k,x])=>`${boardLabel(k)}: ${x.status==="needs_login"?"needs sign-in or set-up":x.status==="blocked"?"the site refused for now":"an error"}`).join("\n"),onclick:()=>go("health")},`${bad.map(([k])=>boardLabel(k)).join(", ")} not read`));
   return out}
 function staleNote(){const c=statusChips();return c.length?h("div",{class:"strip"},c):null}
 async function decide(j,decision){
